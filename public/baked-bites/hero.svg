@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="">
+  <defs>
+    <linearGradient id="h" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fff5f9"/>
+      <stop offset="50%" style="stop-color:#fce4f0"/>
+      <stop offset="100%" style="stop-color:#f8b8d9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#h)"/>
+  <circle cx="960" cy="520" r="180" fill="#ffffff" opacity="0.55"/>
+  <text x="960" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="42" fill="#5c3d4a">Replace with hero image</text>
+  <text x="960" y="590" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="#7a5a68">public/baked-bites/hero.jpg</text>
+</svg>
