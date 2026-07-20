@@ -7,12 +7,10 @@ import { TikTokIcon } from "@/components/icons/tiktok-icon";
 
 interface HeroSectionProps {
   backgroundSrc: string;
-  portraitSrc: string | null;
 }
 
 export function HeroSection({
   backgroundSrc,
-  portraitSrc,
 }: HeroSectionProps): React.ReactNode {
   return (
     <section className="relative min-h-[min(85vh,720px)] w-full overflow-hidden">
@@ -25,8 +23,8 @@ export function HeroSection({
         sizes="100vw"
       />
       <div className="baked-hero-overlay absolute inset-0" />
-      <div className="relative z-10 mx-auto flex min-h-[min(85vh,720px)] max-w-6xl flex-col items-center justify-center gap-10 px-4 py-14 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
-        <div className="glassmorphic-card w-full max-w-lg p-8 md:p-10 lg:flex-shrink-0">
+      <div className="relative z-10 mx-auto flex min-h-[min(85vh,720px)] max-w-6xl flex-col items-center justify-center px-4 py-14">
+        <div className="glassmorphic-card w-full max-w-lg p-8 md:p-10">
           <h1 className="font-heading text-4xl text-deep-chocolate md:text-5xl">
             Baked Bites
           </h1>
@@ -82,19 +80,6 @@ export function HeroSection({
             </a>
           </div>
         </div>
-
-        {portraitSrc !== null ? (
-          <div className="relative h-[min(52vh,380px)] w-full max-w-[320px] flex-shrink-0 overflow-hidden rounded-2xl border-[5px] border-white/95 shadow-[0_20px_50px_-12px_rgba(60,40,30,0.35)] sm:h-[420px] sm:max-w-[360px]">
-            <Image
-              src={portraitSrc}
-              alt="Yolanda — Baked Bites"
-              fill
-              className="object-cover object-[center_20%]"
-              sizes="(max-width: 1024px) 320px, 360px"
-              priority
-            />
-          </div>
-        ) : null}
       </div>
     </section>
   );

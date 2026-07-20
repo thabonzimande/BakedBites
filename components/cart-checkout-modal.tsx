@@ -14,12 +14,8 @@ import {
 import { useCart } from "@/lib/cart-context";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import {
-  createYocoPaymentUrl,
-  generateOrderReference,
-} from "@/lib/yoco-payment";
-import { submitOrderToGoogleForms } from "@/app/actions/submit-order-to-google-forms";
-import type { CartItem } from "@/lib/types/notion";
+import { createCheckoutAction } from "@/app/actions/create-checkout";
+import type { CartItem } from "@/lib/types/commerce";
 
 export interface CartCheckoutModalProps {
   isOpen: boolean;
@@ -76,39 +72,6 @@ function computeDeliveryFeeCents(
   return 0;
 }
 
-function buildOrderItemsDescription(items: CartItem[]): string {
-  return items
-    .map((item: CartItem) => {
-      const lineCents = item.priceInCents * item.quantity;
-      return `${item.name} x${item.quantity} (${formatCentsToCurrency(lineCents)})`;
-    })
-    .join("; ");
-}
-
-function getTotalQuantity(items: CartItem[]): number {
-  return items.reduce((sum: number, item: CartItem) => sum + item.quantity, 0);
-}
-
-function buildDeliveryLocationSummary(
-  deliveryMethod: DeliveryMethod,
-  deliveryArea: string,
-  customAddress: string
-): string {
-  if (deliveryMethod === "pickup") {
-    return "Pickup";
-  }
-  if (deliveryMethod === "international") {
-    return "International";
-  }
-  if (deliveryArea === CUSTOM_AREA_KEY) {
-    return `Custom address: ${customAddress.trim()}`;
-  }
-  if (deliveryArea.length > 0) {
-    return deliveryArea;
-  }
-  return "Delivery";
-}
-
 function getYocoAmountCents(
   subtotalCents: number,
   deliveryFeeCents: number,
@@ -156,7 +119,9 @@ function validateDetailsStep(
     errors.customerName = "Name is required.";
   }
   const trimmedEmail = email.trim();
-  if (trimmedEmail.length > 0) {
+  if (trimmedEmail.length === 0) {
+    errors.email = "Email is required.";
+  } else {
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailPattern.test(trimmedEmail)) {
       errors.email = "Enter a valid email address.";
@@ -172,47 +137,6 @@ function validateDetailsStep(
     errors.preferredTime = "Please choose a preferred time.";
   }
   return errors;
-}
-
-function appendOrderFormFields(
-  formData: FormData,
-  params: {
-    orderReference: string;
-    orderItems: string;
-    customerName: string;
-    email: string;
-    phone: string;
-    deliveryLocation: string;
-    deliveryMethod: DeliveryMethod;
-    deliveryArea: string;
-    customAddress: string;
-    deliveryFeeCents: number;
-    preferredDate: string;
-    preferredTime: string;
-    specialInstructions: string;
-    paymentMethod: PaymentMethod;
-    amountDueCents: number;
-    totalQuantity: number;
-  }
-): void {
-  formData.append("orderReference", params.orderReference);
-  formData.append("orderItems", params.orderItems);
-  formData.append("customerName", params.customerName);
-  formData.append("email", params.email);
-  formData.append("phone", params.phone);
-  formData.append("deliveryLocation", params.deliveryLocation);
-  formData.append("deliveryMethod", params.deliveryMethod);
-  formData.append("deliveryArea", params.deliveryArea);
-  formData.append("customAddress", params.customAddress);
-  formData.append("deliveryFeeCents", String(params.deliveryFeeCents));
-  formData.append("preferredDate", params.preferredDate);
-  formData.append("preferredTime", params.preferredTime);
-  formData.append("specialInstructions", params.specialInstructions);
-  formData.append("paymentMethod", params.paymentMethod);
-  formData.append("amountDueCents", String(params.amountDueCents));
-  formData.append("productName", params.orderItems);
-  formData.append("quantity", String(params.totalQuantity));
-  formData.append("amountDue", formatCentsToCurrency(params.amountDueCents));
 }
 
 function StepIndicator(props: {
@@ -372,41 +296,34 @@ export function CartCheckoutModal(
     setCurrentStep((prev: number) => Math.max(1, prev - 1));
   }, []);
 
-  const buildSharedFormData = useCallback(
-    (params: {
-      orderReference: string;
-      paymentMethod: PaymentMethod;
-      amountDueCents: number;
-    }): FormData => {
-      const formData = new FormData();
-      const orderItems = buildOrderItemsDescription(items);
-      const deliveryLocation = buildDeliveryLocationSummary(
-        deliveryMethod,
-        deliveryArea,
-        customAddress
-      );
-      const totalQuantity = getTotalQuantity(items);
+  const buildCheckoutPayload = useCallback(
+    (paymentMode: "yoco" | "bank_transfer") => {
+      const fulfillmentType =
+        deliveryMethod === "pickup" ? "collection" : "delivery";
+      const deliveryAddressValue =
+        fulfillmentType === "delivery"
+          ? deliveryArea === CUSTOM_AREA_KEY
+            ? customAddress.trim()
+            : deliveryArea
+          : null;
 
-      appendOrderFormFields(formData, {
-        orderReference: params.orderReference,
-        orderItems,
+      return {
+        items: items.map((item) => ({
+          productId: item.id,
+          quantity: item.quantity,
+        })),
         customerName: customerName.trim(),
         email: email.trim(),
         phone: phone.trim(),
-        deliveryLocation,
-        deliveryMethod,
-        deliveryArea,
-        customAddress: customAddress.trim(),
-        deliveryFeeCents: deliveryFee,
+        fulfillmentType: fulfillmentType as "collection" | "delivery",
+        deliveryAddress: deliveryAddressValue,
+        deliveryArea:
+          fulfillmentType === "delivery" ? deliveryArea || null : null,
         preferredDate,
         preferredTime,
-        specialInstructions: specialInstructions.trim(),
-        paymentMethod: params.paymentMethod,
-        amountDueCents: params.amountDueCents,
-        totalQuantity,
-      });
-
-      return formData;
+        notes: specialInstructions.trim(),
+        paymentMode,
+      };
     },
     [
       items,
@@ -416,7 +333,6 @@ export function CartCheckoutModal(
       deliveryMethod,
       deliveryArea,
       customAddress,
-      deliveryFee,
       preferredDate,
       preferredTime,
       specialInstructions,
@@ -429,45 +345,23 @@ export function CartCheckoutModal(
     }
     setIsSubmitting(true);
     setSubmittingPayment("yoco");
-    const orderReference = generateOrderReference();
-    const amountCents = getYocoAmountCents(
-      subtotalCents,
-      deliveryFee,
-      deliveryMethod
-    );
-    const formData = buildSharedFormData({
-      orderReference,
-      paymentMethod: "yoco",
-      amountDueCents: amountCents,
-    });
 
-    const result = await submitOrderToGoogleForms(formData);
-    if (!result.success) {
-      showToast(result.error ?? "Could not submit order.", "error");
+    const result = await createCheckoutAction(buildCheckoutPayload("yoco"));
+    if (!result.success || !result.redirectUrl) {
+      showToast(result.error ?? "Could not start checkout.", "error");
       setIsSubmitting(false);
       setSubmittingPayment(null);
       return;
     }
 
-    const productName = buildOrderItemsDescription(items);
-    const quantity = getTotalQuantity(items);
-    const payUrl = createYocoPaymentUrl(
-      amountCents,
-      orderReference,
-      customerName.trim(),
-      productName,
-      quantity
-    );
-    window.location.href = payUrl;
+    clearCart();
+    window.location.href = result.redirectUrl;
   }, [
     isSubmitting,
-    items,
-    subtotalCents,
-    deliveryFee,
-    deliveryMethod,
-    buildSharedFormData,
+    items.length,
+    buildCheckoutPayload,
     showToast,
-    customerName,
+    clearCart,
   ]);
 
   const handleInternationalPayment = useCallback(async (): Promise<void> => {
@@ -476,43 +370,23 @@ export function CartCheckoutModal(
     }
     setIsSubmitting(true);
     setSubmittingPayment("international");
-    const orderReference = generateOrderReference();
-    const amountCents = getInternationalPaymentAmountCents(
-      subtotalCents,
-      deliveryFee
-    );
-    const formData = buildSharedFormData({
-      orderReference,
-      paymentMethod: "international",
-      amountDueCents: amountCents,
-    });
 
-    const result = await submitOrderToGoogleForms(formData);
-    if (!result.success) {
-      showToast(result.error ?? "Could not submit order.", "error");
+    const result = await createCheckoutAction(buildCheckoutPayload("yoco"));
+    if (!result.success || !result.redirectUrl) {
+      showToast(result.error ?? "Could not start checkout.", "error");
       setIsSubmitting(false);
       setSubmittingPayment(null);
       return;
     }
 
-    const productName = buildOrderItemsDescription(items);
-    const quantity = getTotalQuantity(items);
-    const payUrl = createYocoPaymentUrl(
-      amountCents,
-      orderReference,
-      customerName.trim(),
-      productName,
-      quantity
-    );
-    window.location.href = payUrl;
+    clearCart();
+    window.location.href = result.redirectUrl;
   }, [
     isSubmitting,
-    items,
-    subtotalCents,
-    deliveryFee,
-    buildSharedFormData,
+    items.length,
+    buildCheckoutPayload,
     showToast,
-    customerName,
+    clearCart,
   ]);
 
   const handleBankTransfer = useCallback(async (): Promise<void> => {
@@ -521,23 +395,18 @@ export function CartCheckoutModal(
     }
     setIsSubmitting(true);
     setSubmittingPayment("bank_transfer");
-    const orderReference = generateOrderReference();
-    const amountCents = subtotalCents + deliveryFee;
-    const formData = buildSharedFormData({
-      orderReference,
-      paymentMethod: "bank_transfer",
-      amountDueCents: amountCents,
-    });
 
-    const result = await submitOrderToGoogleForms(formData);
-    if (!result.success) {
+    const result = await createCheckoutAction(
+      buildCheckoutPayload("bank_transfer")
+    );
+    if (!result.success || !result.paymentReference) {
       showToast(result.error ?? "Could not submit order.", "error");
       setIsSubmitting(false);
       setSubmittingPayment(null);
       return;
     }
 
-    setBankOrderReference(orderReference);
+    setBankOrderReference(result.paymentReference);
     setBankTransferComplete(true);
     showToast("Order received. Use the reference when you pay.", "success");
     setIsSubmitting(false);
@@ -545,14 +414,16 @@ export function CartCheckoutModal(
 
     window.setTimeout(() => {
       clearCart();
+      if (result.publicToken) {
+        window.location.href = `/order/${result.publicToken}`;
+        return;
+      }
       handleClose();
-    }, 3000);
+    }, 2500);
   }, [
     isSubmitting,
     items.length,
-    subtotalCents,
-    deliveryFee,
-    buildSharedFormData,
+    buildCheckoutPayload,
     showToast,
     clearCart,
     handleClose,
@@ -565,36 +436,41 @@ export function CartCheckoutModal(
   return (
     <>
       <div
-        className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm"
+        className="fixed inset-0 z-[60] bg-deep-chocolate/45 backdrop-blur-[2px]"
         onClick={handleClose}
         aria-hidden
       />
-      <div className="fixed inset-0 z-[61] flex items-end justify-center p-0 sm:items-center sm:p-4 pointer-events-none">
+      <div className="pointer-events-none fixed inset-0 z-[61] flex items-end justify-center p-0 sm:items-center sm:p-4">
         <div
-          className="pointer-events-auto rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto bg-soft-buttercream/95 shadow-2xl border border-white/60"
+          className="pointer-events-auto flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-border/70 bg-soft-buttercream shadow-2xl sm:rounded-2xl"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="cart-checkout-title"
         >
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-deep-chocolate/10 bg-soft-buttercream/90 px-4 py-3 backdrop-blur-sm">
-            <h2
-              id="cart-checkout-title"
-              className="font-serif text-lg text-deep-chocolate"
-            >
-              Checkout
-            </h2>
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/60 bg-vanilla-white/95 px-4 py-3.5 backdrop-blur-sm">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-caramel-gold">
+                Secure checkout
+              </p>
+              <h2
+                id="cart-checkout-title"
+                className="font-serif text-lg text-deep-chocolate"
+              >
+                Almost yours
+              </h2>
+            </div>
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-full p-2 hover:bg-white/60"
+              className="focus-ring rounded-full p-2 hover:bg-pastel-peach/50"
               aria-label="Close checkout"
             >
               <X className="h-5 w-5 text-deep-chocolate" />
             </button>
           </div>
 
-          <div className="p-4 sm:p-6">
+          <div className="overflow-y-auto p-4 sm:p-6">
             {items.length === 0 ? (
               <div className="glassmorphic-card p-6 text-center text-deep-chocolate">
                 <p className="font-medium">Your cart is empty.</p>
@@ -794,7 +670,7 @@ export function CartCheckoutModal(
                     <button
                       type="button"
                       onClick={goNextFromDelivery}
-                      className="btn-3d w-full rounded-xl py-3 text-sm font-semibold bg-caramel-gold text-white"
+                      className="focus-ring btn-3d sticky bottom-2 w-full rounded-xl bg-caramel-gold py-3.5 text-sm font-semibold text-white shadow-lg"
                     >
                       Continue
                     </button>
@@ -942,7 +818,7 @@ export function CartCheckoutModal(
                       <button
                         type="button"
                         onClick={goNextFromDetails}
-                        className="btn-3d flex-[2] rounded-xl py-3 text-sm font-semibold bg-caramel-gold text-white"
+                        className="focus-ring btn-3d flex-[2] rounded-xl bg-caramel-gold py-3.5 text-sm font-semibold text-white"
                       >
                         Continue to payment
                       </button>

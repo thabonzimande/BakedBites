@@ -30,7 +30,7 @@ export function SiteHeader({ onCartClick }: SiteHeaderProps): React.ReactNode {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:py-4">
         <Link
           href="/"
-          className="font-heading text-2xl text-caramel-gold md:text-3xl"
+          className="focus-ring font-heading text-2xl text-caramel-gold transition-transform duration-200 hover:scale-[1.02] md:text-3xl"
         >
           Baked Bites
         </Link>
@@ -46,10 +46,10 @@ export function SiteHeader({ onCartClick }: SiteHeaderProps): React.ReactNode {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "rounded-full px-2.5 py-2 text-sm font-medium transition-colors",
+                  "focus-ring rounded-full px-2.5 py-2 text-sm font-medium transition-colors duration-200",
                   isActive
-                    ? "bg-primary/80 text-deep-chocolate"
-                    : "text-muted-foreground hover:bg-muted hover:text-deep-chocolate"
+                    ? "bg-pastel-peach text-deep-chocolate"
+                    : "text-muted-foreground hover:bg-soft-buttercream hover:text-deep-chocolate"
                 )}
               >
                 {link.label}

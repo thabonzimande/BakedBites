@@ -1,54 +1,21 @@
-export interface ProductImage {
-  url: string;
-  name: string;
-}
+/**
+ * Legacy path kept for import compatibility.
+ * Prefer `@/lib/types/commerce` for new code.
+ */
+export type {
+  ProductImage,
+  ShopProduct,
+  CartItem,
+  Product,
+  OrderStatus,
+  FulfillmentType,
+  CreateCheckoutInput,
+  OrderRecord,
+  OrderItemRecord,
+} from "@/lib/types/commerce";
 
-export interface ShopProduct {
-  id: string;
-  name: string;
-  price: string;
-  priceInCents: number;
-  images: ProductImage[];
-  description: string;
-  category: string;
-  availability: "In Stock" | "Out of Stock";
-  isFeatured: boolean;
-  occasionTags: string[];
-  createdOn: string;
-}
-
-export interface CartItem {
-  id: string;
-  name: string;
-  price: string;
-  quantity: number;
-  priceInCents: number;
-  image?: string;
-}
-
-export interface OrderFormData {
-  productName: string;
-  quantity: number;
-  customerName: string;
-  email: string;
-  phone: string;
-  deliveryLocation: string;
-  preferredDate: string;
-  preferredTime: string;
-  specialInstructions: string;
-  paymentMethod: "yoco" | "international" | "bank_transfer";
-  amountDue: string;
-}
-
-export interface ProductsApiResponse {
-  success: boolean;
-  data: ShopProduct[];
-  error?: string;
-}
-
-export interface ContactFormData {
-  name: string;
-  email: string;
-  phone: string;
-  message: string;
-}
+export type {
+  OrderFormData,
+  ProductsApiResponse,
+  ContactFormData,
+} from "@/lib/types/legacy-forms";

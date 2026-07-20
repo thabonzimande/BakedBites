@@ -1,5 +1,5 @@
 import { Client } from "@notionhq/client";
-import type { ShopProduct, ProductImage } from "@/lib/types/notion";
+import type { ShopProduct, ProductImage } from "@/lib/types/commerce";
 
 class NotionProductClient {
   private client: Client;
@@ -101,6 +101,7 @@ function extractFiles(property: Record<string, unknown>): ProductImage[] {
   if (!files) return [];
   return files.map((file) => ({
     url: file.file?.url ?? file.external?.url ?? "",
+    alt: file.name,
     name: file.name,
   }));
 }
@@ -116,17 +117,26 @@ function transformNotionPage(page: Record<string, unknown>): ShopProduct {
   >;
   const price = extractNumber(properties["Price"]);
   const availability = extractSelect(properties["Availability"]);
+  const name = extractTitle(properties["Name"]);
+  const images = extractFiles(properties["Image"]).map((img) => ({
+    url: img.url,
+    name: img.name ?? img.alt,
+  }));
 
   return {
     id: page["id"] as string,
-    name: extractTitle(properties["Name"]),
+    slug: page["id"] as string,
+    name,
     price: formatPriceString(price),
     priceInCents: price * 100,
-    images: extractFiles(properties["Image"]),
+    images,
     description: extractRichText(properties["Description"]),
     category: extractSelect(properties["Category Label"]),
     availability:
       availability === "In Stock" ? "In Stock" : "Out of Stock",
+    stockCount: availability === "In Stock" ? 1 : 0,
+    lowStockThreshold: 3,
+    leadTimeHours: 0,
     isFeatured: extractCheckbox(properties["Featured (Homepage)"]),
     occasionTags: extractMultiSelect(properties["Occasion"]),
     createdOn: extractDate(properties["Created On"]),

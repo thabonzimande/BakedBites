@@ -1,0 +1,101 @@
+-- Seed from lib/baked-bites-catalog.ts static catalogue
+
+insert into public.products (
+  slug,
+  name,
+  description,
+  price_cents,
+  category,
+  images,
+  stock_count,
+  low_stock_threshold,
+  occasion_tags,
+  lead_time_hours,
+  is_active,
+  is_featured
+) values
+(
+  'celebration-tier-cake',
+  'Celebration tier cake',
+  'Buttercream finish with custom topper — swap this copy when real products load.',
+  85000,
+  'cakes',
+  '[{"url":"/baked-bites/placeholder.svg","alt":"Celebration tier cake"}]'::jsonb,
+  5,
+  2,
+  array['birthday','wedding','custom'],
+  48,
+  true,
+  true
+),
+(
+  'chocolate-drip-cake',
+  'Chocolate drip cake',
+  'Rich ganache drip with macaron accents (sample listing for client review).',
+  62000,
+  'cakes',
+  '[{"url":"/baked-bites/placeholder.svg","alt":"Chocolate drip cake"}]'::jsonb,
+  8,
+  3,
+  array['birthday','just_because'],
+  24,
+  true,
+  true
+),
+(
+  'cupcake-box-12',
+  'Cupcake box (12)',
+  'Assorted flavours — perfect for office treats and parties.',
+  38000,
+  'cupcakes',
+  '[{"url":"/baked-bites/placeholder.svg","alt":"Cupcake box (12)"}]'::jsonb,
+  20,
+  5,
+  array['corporate','birthday','just_because'],
+  12,
+  true,
+  false
+),
+(
+  'vanilla-berry-naked-cake',
+  'Vanilla & berry naked cake',
+  'Semi-naked style with seasonal berries.',
+  72000,
+  'cakes',
+  '[{"url":"/baked-bites/placeholder.svg","alt":"Vanilla & berry naked cake"}]'::jsonb,
+  6,
+  2,
+  array['wedding','baby_shower','birthday'],
+  48,
+  true,
+  true
+),
+(
+  'custom-sheet-cake',
+  'Custom sheet cake',
+  'Feeds a crowd — message us for sizes and flavours.',
+  48000,
+  'cakes',
+  '[{"url":"/baked-bites/placeholder.svg","alt":"Custom sheet cake"}]'::jsonb,
+  10,
+  3,
+  array['corporate','birthday','custom'],
+  24,
+  true,
+  false
+),
+(
+  'macaron-gift-box',
+  'Macaron gift box',
+  'Twelve hand-filled macarons in a ribboned box.',
+  29500,
+  'treats',
+  '[{"url":"/baked-bites/placeholder.svg","alt":"Macaron gift box"}]'::jsonb,
+  15,
+  4,
+  array['just_because','corporate'],
+  0,
+  true,
+  false
+)
+on conflict (slug) do nothing;
