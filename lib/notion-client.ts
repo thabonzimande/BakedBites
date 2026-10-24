@@ -10,38 +10,52 @@ class NotionProductClient {
     this.databaseId = databaseId;
   }
 
-  async queryProducts(
-    category: string | null,
-    featuredOnly: boolean
-  ): Promise<ShopProduct[]> {
-    const filter: Record<string, unknown>[] = [];
-
-    if (category) {
+  async queryProducts(filters: {
+    category: string | null;
+    occasion: string | null;
+    featuredOnly: boolean;
+  }): Promise<ShopProduct[]> {
+    const filter: Record<string, unknown>[] = [
+      { property: "Active", checkbox: { equals: true } },
+    ];
+    const categoryLabel = notionCategoryLabel(filters.category);
+    if (categoryLabel !== null) {
       filter.push({
         property: "Category Label",
-        select: { equals: category },
+        select: { equals: categoryLabel },
       });
     }
-
-    if (featuredOnly) {
+    if (filters.featuredOnly) {
       filter.push({
         property: "Featured (Homepage)",
         checkbox: { equals: true },
       });
     }
 
-    const response = await this.client.databases.query({
-      database_id: this.databaseId,
-      filter:
-        filter.length > 0
-          ? { and: filter as never[] }
-          : undefined,
-      sorts: [{ property: "Created On", direction: "descending" }],
-    });
+    const pages: Record<string, unknown>[] = [];
+    let cursor: string | null = null;
+    do {
+      const response = await this.client.databases.query({
+        database_id: this.databaseId,
+        start_cursor: cursor ?? undefined,
+        page_size: 100,
+        filter: { and: filter as never[] },
+        sorts: [{ property: "Created On", direction: "descending" }],
+      });
+      pages.push(...(response.results as Record<string, unknown>[]));
+      cursor = response.has_more ? response.next_cursor : null;
+    } while (cursor !== null);
 
-    const products = response.results.map(transformNotionPage);
-    return products.filter(
-      (product) => product.category !== "Uncategorized"
+    const products = pages
+      .map(transformNotionPage)
+      .filter((product) => product.name.length > 0 && product.category !== "Uncategorized");
+
+    if (filters.occasion === null || filters.occasion.length === 0) {
+      return products;
+    }
+    const occasion = filters.occasion.toLowerCase();
+    return products.filter((product) =>
+      product.occasionTags.some((tag) => tag.toLowerCase() === occasion)
     );
   }
 }
@@ -106,8 +120,29 @@ function extractFiles(property: Record<string, unknown>): ProductImage[] {
   }));
 }
 
+function notionCategoryLabel(category: string | null): string | null {
+  if (category === null || category.length === 0) {
+    return null;
+  }
+  const lower = category.toLowerCase();
+  if (lower === "cakes" || lower === "cake") {
+    return "Cakes";
+  }
+  if (lower === "cupcakes" || lower === "cupcake") {
+    return "Cupcakes";
+  }
+  if (lower === "treats" || lower === "treat") {
+    return "Treats";
+  }
+  return null;
+}
+
+function occasionSlug(name: string): string {
+  return name.trim().toLowerCase().replace(/[\s-]+/g, "_");
+}
+
 function formatPriceString(price: number): string {
-  return `R${price}.00`;
+  return `R${price.toFixed(2)}`;
 }
 
 function transformNotionPage(page: Record<string, unknown>): ShopProduct {
@@ -118,27 +153,31 @@ function transformNotionPage(page: Record<string, unknown>): ShopProduct {
   const price = extractNumber(properties["Price"]);
   const availability = extractSelect(properties["Availability"]);
   const name = extractTitle(properties["Name"]);
-  const images = extractFiles(properties["Image"]).map((img) => ({
-    url: img.url,
-    name: img.name ?? img.alt,
-  }));
+  const images = extractFiles(properties["Image"])
+    .filter((img) => img.url.length > 0)
+    .map((img) => ({
+      url: img.url,
+      name: img.name ?? img.alt,
+    }));
+  const stockCount = extractNumber(properties["Stock count"]);
+  const slug = extractRichText(properties["Slug"]);
+  const inStock = availability !== "Out of Stock" && stockCount > 0;
 
   return {
     id: page["id"] as string,
-    slug: page["id"] as string,
+    slug: slug.length > 0 ? slug : (page["id"] as string),
     name,
     price: formatPriceString(price),
-    priceInCents: price * 100,
+    priceInCents: Math.round(price * 100),
     images,
     description: extractRichText(properties["Description"]),
     category: extractSelect(properties["Category Label"]),
-    availability:
-      availability === "In Stock" ? "In Stock" : "Out of Stock",
-    stockCount: availability === "In Stock" ? 1 : 0,
-    lowStockThreshold: 3,
-    leadTimeHours: 0,
+    availability: inStock ? "In Stock" : "Out of Stock",
+    stockCount,
+    lowStockThreshold: extractNumber(properties["Low stock threshold"]),
+    leadTimeHours: extractNumber(properties["Lead time (hours)"]),
     isFeatured: extractCheckbox(properties["Featured (Homepage)"]),
-    occasionTags: extractMultiSelect(properties["Occasion"]),
+    occasionTags: extractMultiSelect(properties["Occasion"]).map(occasionSlug),
     createdOn: extractDate(properties["Created On"]),
   };
 }

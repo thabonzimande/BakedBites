@@ -13,8 +13,12 @@ import {
 } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useToast } from "@/components/toast";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { createCheckoutAction } from "@/app/actions/create-checkout";
+import {
+  buildGoogleFormFields,
+  postOrderFormInBrowser,
+} from "@/lib/orders/google-form-order";
 import type { CartItem } from "@/lib/types/commerce";
 
 export interface CartCheckoutModalProps {
@@ -153,10 +157,10 @@ function StepIndicator(props: {
           const isActive = stepNumber === currentStep;
           const isCompleted = stepNumber < currentStep;
           const circleClass = isActive
-            ? "bg-caramel-gold text-white"
+            ? "bg-primary text-primary-foreground"
             : isCompleted
-              ? "bg-pastel-peach text-deep-chocolate"
-              : "bg-gray-200 text-gray-400";
+              ? "bg-bb-blush text-bb-ink"
+              : "bg-muted text-muted-foreground";
 
           return (
             <div key={stepNumber} className="flex flex-1 items-center">
@@ -169,10 +173,10 @@ function StepIndicator(props: {
                 <span
                   className={`mt-2 text-center text-xs font-medium ${
                     isActive
-                      ? "text-deep-chocolate"
+                      ? "text-bb-ink"
                       : isCompleted
-                        ? "text-deep-chocolate/80"
-                        : "text-gray-400"
+                        ? "text-bb-ink"
+                        : "text-muted-foreground"
                   }`}
                 >
                   {labels[index]}
@@ -181,7 +185,7 @@ function StepIndicator(props: {
               {index < 2 && (
                 <div
                   className={`mx-1 h-0.5 flex-1 min-w-[12px] -mt-6 ${
-                    stepNumber < currentStep ? "bg-pastel-peach" : "bg-gray-200"
+                    stepNumber < currentStep ? "bg-bb-ink-pink" : "bg-border"
                   }`}
                   aria-hidden
                 />
@@ -297,15 +301,23 @@ export function CartCheckoutModal(
   }, []);
 
   const buildCheckoutPayload = useCallback(
-    (paymentMode: "yoco" | "bank_transfer") => {
+    (paymentChoice: PaymentMethod) => {
       const fulfillmentType =
         deliveryMethod === "pickup" ? "collection" : "delivery";
+      const receiveMethod =
+        deliveryMethod === "pickup"
+          ? "pickup"
+          : deliveryMethod === "international"
+            ? "international"
+            : "local_delivery";
       const deliveryAddressValue =
-        fulfillmentType === "delivery"
-          ? deliveryArea === CUSTOM_AREA_KEY
-            ? customAddress.trim()
-            : deliveryArea
-          : null;
+        deliveryMethod === "international"
+          ? "International"
+          : fulfillmentType === "delivery"
+            ? deliveryArea === CUSTOM_AREA_KEY
+              ? customAddress.trim()
+              : deliveryArea
+            : null;
 
       return {
         items: items.map((item) => ({
@@ -318,11 +330,19 @@ export function CartCheckoutModal(
         fulfillmentType: fulfillmentType as "collection" | "delivery",
         deliveryAddress: deliveryAddressValue,
         deliveryArea:
-          fulfillmentType === "delivery" ? deliveryArea || null : null,
+          receiveMethod === "local_delivery" ? deliveryArea || null : null,
         preferredDate,
         preferredTime,
         notes: specialInstructions.trim(),
-        paymentMode,
+        paymentMode:
+          paymentChoice === "bank_transfer"
+            ? ("bank_transfer" as const)
+            : ("yoco" as const),
+        receiveMethod: receiveMethod as
+          | "pickup"
+          | "local_delivery"
+          | "international",
+        paymentChoice,
       };
     },
     [
@@ -336,6 +356,61 @@ export function CartCheckoutModal(
       preferredDate,
       preferredTime,
       specialInstructions,
+    ]
+  );
+
+  const recordOrderForm = useCallback(
+    (paymentChoice: PaymentMethod, paymentReference: string): void => {
+      const receiveMethod =
+        deliveryMethod === "pickup"
+          ? "pickup"
+          : deliveryMethod === "international"
+            ? "international"
+            : "local_delivery";
+      postOrderFormInBrowser(
+        buildGoogleFormFields({
+          customerName: customerName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          preferredDate,
+          preferredTime,
+          receiveMethod,
+          deliveryArea: receiveMethod === "local_delivery" ? deliveryArea || null : null,
+          deliveryAddress:
+            deliveryMethod === "international"
+              ? "International"
+              : deliveryMethod === "delivery"
+                ? deliveryArea === CUSTOM_AREA_KEY
+                  ? customAddress.trim()
+                  : deliveryArea
+                : null,
+          lines: items.map((item) => ({
+            name: item.name,
+            quantity: item.quantity,
+            unitPriceCents: item.priceInCents,
+          })),
+          notes: specialInstructions.trim(),
+          subtotalCents,
+          deliveryFeeCents: deliveryFee,
+          totalCents: subtotalCents + deliveryFee,
+          paymentChoice,
+          paymentReference,
+        })
+      );
+    },
+    [
+      customerName,
+      customAddress,
+      deliveryArea,
+      deliveryFee,
+      deliveryMethod,
+      email,
+      items,
+      phone,
+      preferredDate,
+      preferredTime,
+      specialInstructions,
+      subtotalCents,
     ]
   );
 
@@ -354,14 +429,20 @@ export function CartCheckoutModal(
       return;
     }
 
+    if (result.paymentReference) {
+      recordOrderForm("yoco", result.paymentReference);
+    }
     clearCart();
-    window.location.href = result.redirectUrl;
+    window.setTimeout(() => {
+      window.location.href = result.redirectUrl;
+    }, 400);
   }, [
     isSubmitting,
     items.length,
     buildCheckoutPayload,
     showToast,
     clearCart,
+    recordOrderForm,
   ]);
 
   const handleInternationalPayment = useCallback(async (): Promise<void> => {
@@ -371,7 +452,7 @@ export function CartCheckoutModal(
     setIsSubmitting(true);
     setSubmittingPayment("international");
 
-    const result = await createCheckoutAction(buildCheckoutPayload("yoco"));
+    const result = await createCheckoutAction(buildCheckoutPayload("international"));
     if (!result.success || !result.redirectUrl) {
       showToast(result.error ?? "Could not start checkout.", "error");
       setIsSubmitting(false);
@@ -379,14 +460,20 @@ export function CartCheckoutModal(
       return;
     }
 
+    if (result.paymentReference) {
+      recordOrderForm("international", result.paymentReference);
+    }
     clearCart();
-    window.location.href = result.redirectUrl;
+    window.setTimeout(() => {
+      window.location.href = result.redirectUrl;
+    }, 400);
   }, [
     isSubmitting,
     items.length,
     buildCheckoutPayload,
     showToast,
     clearCart,
+    recordOrderForm,
   ]);
 
   const handleBankTransfer = useCallback(async (): Promise<void> => {
@@ -406,6 +493,7 @@ export function CartCheckoutModal(
       return;
     }
 
+    recordOrderForm("bank_transfer", result.paymentReference);
     setBankOrderReference(result.paymentReference);
     setBankTransferComplete(true);
     showToast("Order received. Use the reference when you pay.", "success");
@@ -427,6 +515,7 @@ export function CartCheckoutModal(
     showToast,
     clearCart,
     handleClose,
+    recordOrderForm,
   ]);
 
   if (!isOpen) {
@@ -436,26 +525,27 @@ export function CartCheckoutModal(
   return (
     <>
       <div
-        className="fixed inset-0 z-[60] bg-deep-chocolate/45 backdrop-blur-[2px]"
+        className="fixed inset-0 z-[60] bg-bb-ink/50"
         onClick={handleClose}
         aria-hidden
       />
       <div className="pointer-events-none fixed inset-0 z-[61] flex items-end justify-center p-0 sm:items-center sm:p-4">
         <div
-          className="pointer-events-auto flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-border/70 bg-soft-buttercream shadow-2xl sm:rounded-2xl"
+          className="pointer-events-auto flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-lg border-2 border-bb-ink bg-background shadow-hard sm:rounded-lg"
+          data-lenis-prevent=""
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="cart-checkout-title"
         >
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/60 bg-vanilla-white/95 px-4 py-3.5 backdrop-blur-sm">
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background px-4 py-3.5">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-caramel-gold">
+              <p className="eyebrow text-[10px]">
                 Secure checkout
               </p>
               <h2
                 id="cart-checkout-title"
-                className="font-serif text-lg text-deep-chocolate"
+                className="font-heading text-lg font-semibold text-bb-ink"
               >
                 Almost yours
               </h2>
@@ -463,23 +553,23 @@ export function CartCheckoutModal(
             <button
               type="button"
               onClick={handleClose}
-              className="focus-ring rounded-full p-2 hover:bg-pastel-peach/50"
+              className="focus-ring rounded-full p-2 hover:bg-muted"
               aria-label="Close checkout"
             >
-              <X className="h-5 w-5 text-deep-chocolate" />
+              <X className="h-5 w-5 text-bb-ink" />
             </button>
           </div>
 
           <div className="overflow-y-auto p-4 sm:p-6">
             {items.length === 0 ? (
-              <div className="glassmorphic-card p-6 text-center text-deep-chocolate">
+              <div className="rounded-lg border border-border bg-card p-6 text-center text-bb-ink">
                 <p className="font-medium">Your cart is empty.</p>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Add items before checking out.
                 </p>
                 <Button
                   type="button"
-                  className="btn-3d mt-4 w-full bg-caramel-gold text-white"
+                  className="mt-4 w-full"
                   onClick={handleClose}
                 >
                   Close
@@ -490,9 +580,9 @@ export function CartCheckoutModal(
                 <StepIndicator currentStep={currentStep} />
 
                 {currentStep === 1 && (
-                  <div className="glassmorphic-card p-6 space-y-5">
-                    <p className="text-sm font-medium text-deep-chocolate flex items-center gap-2">
-                      <Truck className="h-4 w-4 text-caramel-gold" />
+                  <div className="rounded-lg border border-border bg-card p-6 space-y-5">
+                    <p className="text-sm font-medium text-bb-ink flex items-center gap-2">
+                      <Truck className="h-4 w-4 text-bb-ink-pink" />
                       How would you like to receive your order?
                     </p>
 
@@ -504,17 +594,17 @@ export function CartCheckoutModal(
                           setDeliveryArea("");
                           setCustomAddress("");
                         }}
-                        className={`rounded-xl border-2 p-4 text-left transition ${
+                        className={`rounded-lg border-2 p-4 text-left ${
                           deliveryMethod === "pickup"
-                            ? "border-caramel-gold bg-white/80"
-                            : "border-transparent bg-white/50 hover:bg-white/70"
+                            ? "border-bb-ink bg-card shadow-hard-sm"
+                            : "border-border bg-card hover:bg-muted"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-deep-chocolate">
+                          <span className="font-semibold text-bb-ink">
                             Pickup
                           </span>
-                          <span className="text-sm text-caramel-gold font-medium">
+                          <span className="text-sm text-bb-ink-pink font-medium">
                             Free · R0.00
                           </span>
                         </div>
@@ -528,14 +618,14 @@ export function CartCheckoutModal(
                         onClick={() => {
                           setDeliveryMethod("delivery");
                         }}
-                        className={`rounded-xl border-2 p-4 text-left transition ${
+                        className={`rounded-lg border-2 p-4 text-left ${
                           deliveryMethod === "delivery"
-                            ? "border-caramel-gold bg-white/80"
-                            : "border-transparent bg-white/50 hover:bg-white/70"
+                            ? "border-bb-ink bg-card shadow-hard-sm"
+                            : "border-border bg-card hover:bg-muted"
                         }`}
                       >
-                        <div className="flex items-center gap-2 font-semibold text-deep-chocolate">
-                          <MapPin className="h-4 w-4 text-caramel-gold" />
+                        <div className="flex items-center gap-2 font-semibold text-bb-ink">
+                          <MapPin className="h-4 w-4 text-bb-ink-pink" />
                           Local delivery
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -550,13 +640,13 @@ export function CartCheckoutModal(
                           setDeliveryArea("");
                           setCustomAddress("");
                         }}
-                        className={`rounded-xl border-2 p-4 text-left transition ${
+                        className={`rounded-lg border-2 p-4 text-left ${
                           deliveryMethod === "international"
-                            ? "border-caramel-gold bg-white/80"
-                            : "border-transparent bg-white/50 hover:bg-white/70"
+                            ? "border-bb-ink bg-card shadow-hard-sm"
+                            : "border-border bg-card hover:bg-muted"
                         }`}
                       >
-                        <div className="font-semibold text-deep-chocolate">
+                        <div className="font-semibold text-bb-ink">
                           International
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -567,8 +657,8 @@ export function CartCheckoutModal(
                     </div>
 
                     {deliveryMethod === "delivery" && (
-                      <div className="space-y-4 border-t border-deep-chocolate/10 pt-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-deep-chocolate/70">
+                      <div className="space-y-4 border-t border-border pt-4">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           PMB areas — {formatCentsToCurrency(PMB_FEE_CENTS)} each
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -579,10 +669,10 @@ export function CartCheckoutModal(
                               onClick={() => {
                                 setDeliveryArea(area);
                               }}
-                              className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                                 deliveryArea === area
-                                  ? "bg-caramel-gold text-white"
-                                  : "bg-white/70 text-deep-chocolate hover:bg-white"
+                                  ? "bg-primary text-primary-foreground"
+                                  : "border border-input bg-card text-bb-ink hover:bg-muted"
                               }`}
                             >
                               {area}
@@ -590,7 +680,7 @@ export function CartCheckoutModal(
                           ))}
                         </div>
 
-                        <p className="text-xs font-semibold uppercase tracking-wide text-deep-chocolate/70">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           Greater PMB —{" "}
                           {formatCentsToCurrency(GREATER_FEE_CENTS)} each
                         </p>
@@ -602,10 +692,10 @@ export function CartCheckoutModal(
                               onClick={() => {
                                 setDeliveryArea(area);
                               }}
-                              className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                                 deliveryArea === area
-                                  ? "bg-caramel-gold text-white"
-                                  : "bg-white/70 text-deep-chocolate hover:bg-white"
+                                  ? "bg-primary text-primary-foreground"
+                                  : "border border-input bg-card text-bb-ink hover:bg-muted"
                               }`}
                             >
                               {area}
@@ -619,10 +709,10 @@ export function CartCheckoutModal(
                             onClick={() => {
                               setDeliveryArea(CUSTOM_AREA_KEY);
                             }}
-                            className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                            className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                               deliveryArea === CUSTOM_AREA_KEY
-                                ? "bg-caramel-gold text-white"
-                                : "bg-white/70 text-deep-chocolate hover:bg-white"
+                                ? "bg-primary text-primary-foreground"
+                                : "border border-input bg-card text-bb-ink hover:bg-muted"
                             }`}
                           >
                             Custom address —{" "}
@@ -636,7 +726,7 @@ export function CartCheckoutModal(
                               }}
                               placeholder="Street, suburb, city, postal code"
                               rows={3}
-                              className="input-3d mt-3 w-full rounded-xl border border-deep-chocolate/15 bg-white/90 px-3 py-2 text-sm text-deep-chocolate placeholder:text-muted-foreground"
+                              className="field mt-3"
                             />
                           )}
                         </div>
@@ -644,25 +734,25 @@ export function CartCheckoutModal(
                     )}
 
                     {stepErrors.deliveryArea && (
-                      <p className="text-sm text-red-600">
+                      <p className="text-sm text-destructive">
                         {stepErrors.deliveryArea}
                       </p>
                     )}
                     {stepErrors.customAddress && (
-                      <p className="text-sm text-red-600">
+                      <p className="text-sm text-destructive">
                         {stepErrors.customAddress}
                       </p>
                     )}
 
-                    <div className="flex items-center justify-between border-t border-deep-chocolate/10 pt-4 text-sm">
+                    <div className="flex items-center justify-between border-t border-border pt-4 text-sm">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-semibold text-deep-chocolate">
+                      <span className="font-semibold text-bb-ink">
                         {formatCentsToCurrency(subtotalCents)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Delivery</span>
-                      <span className="font-semibold text-deep-chocolate">
+                      <span className="font-semibold text-bb-ink">
                         {formatCentsToCurrency(deliveryFee)}
                       </span>
                     </div>
@@ -670,7 +760,11 @@ export function CartCheckoutModal(
                     <button
                       type="button"
                       onClick={goNextFromDelivery}
-                      className="focus-ring btn-3d sticky bottom-2 w-full rounded-xl bg-caramel-gold py-3.5 text-sm font-semibold text-white shadow-lg"
+                      className={buttonVariants({
+                        variant: "default",
+                        size: "lg",
+                        className: "sticky bottom-2 w-full",
+                      })}
                     >
                       Continue
                     </button>
@@ -678,28 +772,28 @@ export function CartCheckoutModal(
                 )}
 
                 {currentStep === 2 && (
-                  <div className="glassmorphic-card p-6 space-y-4">
-                    <p className="text-sm font-medium text-deep-chocolate flex items-center gap-2">
-                      <User className="h-4 w-4 text-caramel-gold" />
+                  <div className="rounded-lg border border-border bg-card p-6 space-y-4">
+                    <p className="text-sm font-medium text-bb-ink flex items-center gap-2">
+                      <User className="h-4 w-4 text-bb-ink-pink" />
                       Your details
                     </p>
 
                     <div>
                       <label
                         htmlFor="checkout-name"
-                        className="block text-xs font-medium text-deep-chocolate mb-1"
+                        className="block text-xs font-medium text-bb-ink mb-1"
                       >
-                        Full name <span className="text-red-600">*</span>
+                        Full name <span className="text-destructive">*</span>
                       </label>
                       <input
                         id="checkout-name"
                         type="text"
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="input-3d w-full rounded-xl border border-deep-chocolate/15 bg-white/90 px-3 py-2 text-sm"
+                        className="field"
                       />
                       {stepErrors.customerName && (
-                        <p className="mt-1 text-sm text-red-600">
+                        <p className="mt-1 text-sm text-destructive">
                           {stepErrors.customerName}
                         </p>
                       )}
@@ -708,7 +802,7 @@ export function CartCheckoutModal(
                     <div>
                       <label
                         htmlFor="checkout-email"
-                        className="block text-xs font-medium text-deep-chocolate mb-1"
+                        className="block text-xs font-medium text-bb-ink mb-1"
                       >
                         Email (optional)
                       </label>
@@ -717,10 +811,10 @@ export function CartCheckoutModal(
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="input-3d w-full rounded-xl border border-deep-chocolate/15 bg-white/90 px-3 py-2 text-sm"
+                        className="field"
                       />
                       {stepErrors.email && (
-                        <p className="mt-1 text-sm text-red-600">
+                        <p className="mt-1 text-sm text-destructive">
                           {stepErrors.email}
                         </p>
                       )}
@@ -729,19 +823,19 @@ export function CartCheckoutModal(
                     <div>
                       <label
                         htmlFor="checkout-phone"
-                        className="block text-xs font-medium text-deep-chocolate mb-1"
+                        className="block text-xs font-medium text-bb-ink mb-1"
                       >
-                        Phone <span className="text-red-600">*</span>
+                        Phone <span className="text-destructive">*</span>
                       </label>
                       <input
                         id="checkout-phone"
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="input-3d w-full rounded-xl border border-deep-chocolate/15 bg-white/90 px-3 py-2 text-sm"
+                        className="field"
                       />
                       {stepErrors.phone && (
-                        <p className="mt-1 text-sm text-red-600">
+                        <p className="mt-1 text-sm text-destructive">
                           {stepErrors.phone}
                         </p>
                       )}
@@ -751,19 +845,19 @@ export function CartCheckoutModal(
                       <div>
                         <label
                           htmlFor="checkout-date"
-                          className="block text-xs font-medium text-deep-chocolate mb-1"
+                          className="block text-xs font-medium text-bb-ink mb-1"
                         >
-                          Preferred date <span className="text-red-600">*</span>
+                          Preferred date <span className="text-destructive">*</span>
                         </label>
                         <input
                           id="checkout-date"
                           type="date"
                           value={preferredDate}
                           onChange={(e) => setPreferredDate(e.target.value)}
-                          className="input-3d w-full rounded-xl border border-deep-chocolate/15 bg-white/90 px-3 py-2 text-sm"
+                          className="field"
                         />
                         {stepErrors.preferredDate && (
-                          <p className="mt-1 text-sm text-red-600">
+                          <p className="mt-1 text-sm text-destructive">
                             {stepErrors.preferredDate}
                           </p>
                         )}
@@ -771,19 +865,19 @@ export function CartCheckoutModal(
                       <div>
                         <label
                           htmlFor="checkout-time"
-                          className="block text-xs font-medium text-deep-chocolate mb-1"
+                          className="block text-xs font-medium text-bb-ink mb-1"
                         >
-                          Preferred time <span className="text-red-600">*</span>
+                          Preferred time <span className="text-destructive">*</span>
                         </label>
                         <input
                           id="checkout-time"
                           type="time"
                           value={preferredTime}
                           onChange={(e) => setPreferredTime(e.target.value)}
-                          className="input-3d w-full rounded-xl border border-deep-chocolate/15 bg-white/90 px-3 py-2 text-sm"
+                          className="field"
                         />
                         {stepErrors.preferredTime && (
-                          <p className="mt-1 text-sm text-red-600">
+                          <p className="mt-1 text-sm text-destructive">
                             {stepErrors.preferredTime}
                           </p>
                         )}
@@ -793,7 +887,7 @@ export function CartCheckoutModal(
                     <div>
                       <label
                         htmlFor="checkout-notes"
-                        className="block text-xs font-medium text-deep-chocolate mb-1"
+                        className="block text-xs font-medium text-bb-ink mb-1"
                       >
                         Special instructions
                       </label>
@@ -802,7 +896,7 @@ export function CartCheckoutModal(
                         value={specialInstructions}
                         onChange={(e) => setSpecialInstructions(e.target.value)}
                         rows={3}
-                        className="input-3d w-full rounded-xl border border-deep-chocolate/15 bg-white/90 px-3 py-2 text-sm"
+                        className="field"
                       />
                     </div>
 
@@ -810,7 +904,7 @@ export function CartCheckoutModal(
                       <button
                         type="button"
                         onClick={goBack}
-                        className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-deep-chocolate/20 bg-white/70 py-3 text-sm font-medium text-deep-chocolate hover:bg-white"
+                        className="flex h-10 flex-1 items-center justify-center gap-2 focus-ring rounded-md border border-input bg-card text-sm font-medium text-bb-ink hover:bg-muted"
                       >
                         <ChevronLeft className="h-4 w-4" />
                         Back
@@ -818,7 +912,11 @@ export function CartCheckoutModal(
                       <button
                         type="button"
                         onClick={goNextFromDetails}
-                        className="focus-ring btn-3d flex-[2] rounded-xl bg-caramel-gold py-3.5 text-sm font-semibold text-white"
+                        className={buttonVariants({
+                          variant: "default",
+                          size: "default",
+                          className: "flex-[2]",
+                        })}
                       >
                         Continue to payment
                       </button>
@@ -827,13 +925,13 @@ export function CartCheckoutModal(
                 )}
 
                 {currentStep === 3 && (
-                  <div className="glassmorphic-card p-6 space-y-5">
-                    <p className="text-sm font-medium text-deep-chocolate flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-caramel-gold" />
+                  <div className="rounded-lg border border-border bg-card p-6 space-y-5">
+                    <p className="text-sm font-medium text-bb-ink flex items-center gap-2">
+                      <CreditCard className="h-4 w-4 text-bb-ink-pink" />
                       Payment method
                     </p>
 
-                    <div className="space-y-2 text-sm text-deep-chocolate">
+                    <div className="space-y-2 text-sm text-bb-ink">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Subtotal</span>
                         <span>{formatCentsToCurrency(subtotalCents)}</span>
@@ -842,7 +940,7 @@ export function CartCheckoutModal(
                         <span className="text-muted-foreground">Delivery</span>
                         <span>{formatCentsToCurrency(deliveryFee)}</span>
                       </div>
-                      <div className="flex justify-between font-semibold border-t border-deep-chocolate/10 pt-2">
+                      <div className="flex justify-between font-semibold border-t border-border pt-2">
                         <span>Due (Yoco / bank)</span>
                         <span>
                           {formatCentsToCurrency(subtotalCents + deliveryFee)}
@@ -870,18 +968,18 @@ export function CartCheckoutModal(
                             onClick={() => {
                               void handleYocoPayment();
                             }}
-                            className={`rounded-xl border-2 p-4 text-left transition ${
+                            className={`rounded-lg border-2 p-4 text-left ${
                               submittingPayment === "yoco"
-                                ? "border-caramel-gold bg-white/90"
-                                : "border-transparent bg-white/60 hover:bg-white/80"
+                                ? "border-bb-ink bg-card shadow-hard-sm"
+                                : "border-border bg-card hover:bg-muted"
                             } disabled:opacity-50 disabled:pointer-events-none`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-deep-chocolate">
+                              <span className="font-semibold text-bb-ink">
                                 Pay with Yoco (online)
                               </span>
                               {submittingPayment === "yoco" ? (
-                                <Loader2 className="h-5 w-5 animate-spin text-caramel-gold" />
+                                <Loader2 className="h-5 w-5 animate-spin text-bb-ink-pink" />
                               ) : null}
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
@@ -902,18 +1000,18 @@ export function CartCheckoutModal(
                             onClick={() => {
                               void handleInternationalPayment();
                             }}
-                            className={`rounded-xl border-2 p-4 text-left transition ${
+                            className={`rounded-lg border-2 p-4 text-left ${
                               submittingPayment === "international"
-                                ? "border-caramel-gold bg-white/90"
-                                : "border-transparent bg-white/60 hover:bg-white/80"
+                                ? "border-bb-ink bg-card shadow-hard-sm"
+                                : "border-border bg-card hover:bg-muted"
                             } disabled:opacity-50 disabled:pointer-events-none`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-deep-chocolate">
+                              <span className="font-semibold text-bb-ink">
                                 International (+5%)
                               </span>
                               {submittingPayment === "international" ? (
-                                <Loader2 className="h-5 w-5 animate-spin text-caramel-gold" />
+                                <Loader2 className="h-5 w-5 animate-spin text-bb-ink-pink" />
                               ) : null}
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
@@ -933,18 +1031,18 @@ export function CartCheckoutModal(
                             onClick={() => {
                               void handleBankTransfer();
                             }}
-                            className={`rounded-xl border-2 p-4 text-left transition ${
+                            className={`rounded-lg border-2 p-4 text-left ${
                               submittingPayment === "bank_transfer"
-                                ? "border-caramel-gold bg-white/90"
-                                : "border-transparent bg-white/60 hover:bg-white/80"
+                                ? "border-bb-ink bg-card shadow-hard-sm"
+                                : "border-border bg-card hover:bg-muted"
                             } disabled:opacity-50 disabled:pointer-events-none`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-deep-chocolate">
+                              <span className="font-semibold text-bb-ink">
                                 Bank transfer (EFT)
                               </span>
                               {submittingPayment === "bank_transfer" ? (
-                                <Loader2 className="h-5 w-5 animate-spin text-caramel-gold" />
+                                <Loader2 className="h-5 w-5 animate-spin text-bb-ink-pink" />
                               ) : null}
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
@@ -959,7 +1057,7 @@ export function CartCheckoutModal(
                         <button
                           type="button"
                           onClick={goBack}
-                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-deep-chocolate/20 bg-white/70 py-3 text-sm font-medium text-deep-chocolate hover:bg-white"
+                          className="flex w-full items-center justify-center gap-2 focus-ring rounded-md border border-input bg-card py-3 text-sm font-medium text-bb-ink hover:bg-muted"
                         >
                           <ChevronLeft className="h-4 w-4" />
                           Back
@@ -967,18 +1065,18 @@ export function CartCheckoutModal(
                       </>
                     ) : (
                       <div className="space-y-4">
-                        <div className="rounded-xl border border-green-200 bg-green-50/80 p-4 text-sm text-green-900">
+                        <div className="rounded-lg border border-success/30 bg-success-soft p-4 text-sm text-success">
                           <p className="font-semibold flex items-center gap-2">
                             <Check className="h-4 w-4" />
                             Order submitted successfully
                           </p>
-                          <p className="mt-2 text-green-800/90">
+                          <p className="mt-2 text-success">
                             Use the reference below when making your payment.
                             This window will close shortly.
                           </p>
                         </div>
 
-                        <div className="rounded-xl border border-deep-chocolate/15 bg-white/80 p-4 text-sm text-deep-chocolate space-y-2">
+                        <div className="rounded-lg border border-border bg-card p-4 text-sm text-bb-ink space-y-2">
                           <p className="font-semibold">Bank details</p>
                           <p>FNB / Capitec (placeholder)</p>
                           <p>Account: XXXXXXXXXX</p>

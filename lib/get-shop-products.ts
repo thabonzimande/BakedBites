@@ -1,4 +1,5 @@
 import { BAKED_BITES_PRODUCTS } from "@/lib/baked-bites-catalog";
+import { NotionProductClient } from "@/lib/notion-client";
 import { getBakedBitesGalleryImages } from "@/lib/public-assets";
 import {
   isSupabaseAdminConfigured,
@@ -25,13 +26,34 @@ function mergeProductsWithGalleryImages(base: ShopProduct[]): ShopProduct[] {
   if (gallerySrcs.length === 0) {
     return base;
   }
-  return base.map((p, index) => {
+  return base.map((product, index) => {
+    const hasPhoto = product.images.some((image) => image.url.length > 0);
+    if (hasPhoto) {
+      return product;
+    }
     const imageUrl = gallerySrcs[index % gallerySrcs.length];
     return {
-      ...p,
-      images: [{ url: imageUrl, name: p.name }],
+      ...product,
+      images: [{ url: imageUrl, name: product.name }],
     };
   });
+}
+
+function notionDatabaseId(raw: string): string {
+  const compact = raw.replace(/-/g, "").trim();
+  if (!/^[0-9a-fA-F]{32}$/.test(compact)) {
+    return raw.trim();
+  }
+  return `${compact.slice(0, 8)}-${compact.slice(8, 12)}-${compact.slice(12, 16)}-${compact.slice(16, 20)}-${compact.slice(20)}`;
+}
+
+function readNotionConfig(): { token: string; databaseId: string } | null {
+  const token = process.env.NOTION_INTEGRATION_TOKEN;
+  const databaseId = process.env.NOTION_DATABASE_ID;
+  if (!token || token.length === 0 || !databaseId || databaseId.length === 0) {
+    return null;
+  }
+  return { token, databaseId: notionDatabaseId(databaseId) };
 }
 
 function staticCatalogueAsShopProducts(): ShopProduct[] {
@@ -121,6 +143,31 @@ export async function getShopProducts(
     occasion: null,
     featuredOnly: false,
   };
+
+  const notion = readNotionConfig();
+  if (notion !== null) {
+    try {
+      const client = new NotionProductClient(notion.token, notion.databaseId);
+      const products = await client.queryProducts({
+        category: resolvedFilters.category,
+        occasion: resolvedFilters.occasion,
+        featuredOnly: resolvedFilters.featuredOnly,
+      });
+      return {
+        products: mergeProductsWithGalleryImages(products),
+        configMissing: false,
+        fetchError: null,
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Unknown Notion error";
+      const merged = mergeProductsWithGalleryImages(staticCatalogueAsShopProducts());
+      return {
+        products: filterStaticProducts(merged, resolvedFilters),
+        configMissing: false,
+        fetchError: message,
+      };
+    }
+  }
 
   if (!isSupabaseAdminConfigured()) {
     const merged = mergeProductsWithGalleryImages(staticCatalogueAsShopProducts());

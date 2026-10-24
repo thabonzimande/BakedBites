@@ -7,14 +7,20 @@ export async function submitToGoogleForm(
 
   try {
     const params = new URLSearchParams(fields);
-    await fetch(`${formUrl}/formResponse`, {
+    const response = await fetch(`${formUrl}/formResponse`, {
       method: "POST",
-      body: params,
-      mode: "no-cors",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: params.toString(),
       redirect: "manual",
       signal: controller.signal,
     });
-    return { success: true };
+    if (response.status >= 200 && response.status < 400) {
+      return { success: true };
+    }
+    return {
+      success: false,
+      error: `Google Form responded ${response.status}`,
+    };
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === "AbortError") {
       return { success: true };

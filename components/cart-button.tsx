@@ -16,7 +16,7 @@ export function CartButton({ onClick }: CartButtonProps): React.ReactNode {
     <button
       type="button"
       onClick={onClick}
-      className="focus-ring relative rounded-full p-2.5 text-deep-chocolate transition-colors hover:bg-pastel-peach/60"
+      className="focus-ring relative rounded-full p-2.5 text-bb-ink hover:bg-muted"
       aria-label={
         showBadge
           ? `Open cart, ${totalItems} item${totalItems === 1 ? "" : "s"}`
@@ -25,7 +25,7 @@ export function CartButton({ onClick }: CartButtonProps): React.ReactNode {
     >
       <ShoppingCart className="h-5 w-5" />
       {showBadge ? (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-caramel-gold px-1 text-[10px] font-bold leading-none text-white shadow-sm ring-2 ring-vanilla-white">
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
           {totalItems > 99 ? "99+" : totalItems}
         </span>
       ) : null}

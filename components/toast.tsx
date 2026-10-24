@@ -54,18 +54,19 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactNode 
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`animate-slide-up flex items-center gap-3 rounded-lg px-4 py-3 shadow-lg text-sm font-medium ${
+            className={`animate-slide-up flex items-center gap-3 rounded-md border-2 border-bb-ink px-4 py-3 text-sm font-medium shadow-hard ${
               toast.type === "success"
-                ? "bg-green-50 text-green-800 border border-green-200"
+                ? "bg-success-soft text-success"
                 : toast.type === "error"
-                  ? "bg-red-50 text-red-800 border border-red-200"
-                  : "bg-blue-50 text-blue-800 border border-blue-200"
+                  ? "bg-destructive-soft text-destructive"
+                  : "bg-card text-bb-ink"
             }`}
           >
             <span>{toast.message}</span>
             <button
               onClick={() => dismissToast(toast.id)}
-              className="ml-2 hover:opacity-70"
+              className="focus-ring ml-2 rounded-sm hover:opacity-70"
+              aria-label="Dismiss notification"
             >
               <X className="h-4 w-4" />
             </button>

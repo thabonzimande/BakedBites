@@ -1,14 +1,22 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { Clock3, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
+import { Sparkle } from "@/components/brand/sparkle";
+import { TiltCard } from "@/components/motion/pointer";
 import type { ShopProduct } from "@/lib/types/commerce";
 import { truncateDescription } from "@/lib/truncate-description";
 
 interface ProductGridProps {
   products: ShopProduct[];
+}
+
+interface SparklePop {
+  productId: string;
+  key: number;
 }
 
 function stockPillClass(inStock: boolean, lowStock: boolean): string {
@@ -48,6 +56,7 @@ function leadTimeLabel(hours: number): string | null {
 
 export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
   const { addItem } = useCart();
+  const [sparklePop, setSparklePop] = useState<SparklePop | null>(null);
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -60,11 +69,9 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
         const lead = leadTimeLabel(product.leadTimeHours);
 
         return (
-          <article
-            key={product.id}
-            className="card-3d group flex flex-col overflow-hidden rounded-xl border border-border/70 bg-white/95"
-          >
-            <div className="relative aspect-square w-full overflow-hidden bg-soft-buttercream">
+          <TiltCard key={product.id} className="h-full">
+            <article className="card-lift group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card">
+            <div className="relative aspect-square w-full overflow-hidden bg-muted">
               {imageUrl !== null && imageUrl.length > 0 ? (
                 <Image
                   src={imageUrl}
@@ -84,25 +91,23 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
                   {stockLabel(inStock, product.stockCount, lowStock)}
                 </span>
                 {product.isFeatured ? (
-                  <span className="stock-pill bg-caramel-gold/90 text-white">
+                  <span className="stock-pill stock-pill--featured">
+                    <Sparkle className="h-2.5 w-2.5" />
                     Featured
                   </span>
                 ) : null}
               </div>
 
               {!inStock ? (
-                <div
-                  className="absolute inset-0 bg-vanilla-white/45 backdrop-blur-[1px]"
-                  aria-hidden
-                />
+                <div className="absolute inset-0 bg-bb-cream/50" aria-hidden />
               ) : null}
             </div>
 
             <div className="flex flex-1 flex-col p-2.5 sm:p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-caramel-gold/90">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-bb-ink-pink">
                 {product.category}
               </p>
-              <h3 className="mt-0.5 line-clamp-2 font-serif text-sm leading-snug text-deep-chocolate sm:text-base">
+              <h3 className="mt-1 line-clamp-2 font-heading text-sm font-semibold leading-snug text-bb-ink sm:text-base">
                 {product.name}
               </h3>
               <p className="mt-1 line-clamp-2 hidden font-body text-[11px] leading-relaxed text-muted-foreground sm:block">
@@ -110,7 +115,7 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
               </p>
 
               <div className="mt-2 flex flex-wrap items-end justify-between gap-1">
-                <p className="text-sm font-semibold text-caramel-gold">
+                <p className="text-sm font-bold text-bb-ink">
                   {product.price}
                 </p>
                 {lead !== null ? (
@@ -121,12 +126,28 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
                 ) : null}
               </div>
 
-              <div className="mt-2.5">
+              <div className="relative mt-3 pb-1 pr-1">
+                {sparklePop !== null && sparklePop.productId === product.id ? (
+                  <span
+                    key={sparklePop.key}
+                    className="sparkle-pop pointer-events-none absolute -right-0.5 -top-2.5 z-10 text-bb-hot"
+                    onAnimationEnd={() => setSparklePop(null)}
+                  >
+                    <Sparkle className="h-5 w-5" />
+                  </span>
+                ) : null}
                 <Button
                   size="sm"
-                  className="focus-ring btn-3d h-8 w-full gap-1.5 bg-caramel-gold px-2 text-xs text-white hover:bg-caramel-gold/90 sm:h-9 sm:text-sm"
+                  className="h-8 w-full gap-1.5 px-2 text-xs sm:h-9 sm:text-sm"
                   disabled={!inStock}
                   onClick={() => {
+                    const key = Date.now();
+                    setSparklePop({ productId: product.id, key });
+                    window.setTimeout(() => {
+                      setSparklePop((current) =>
+                        current !== null && current.key === key ? null : current
+                      );
+                    }, 700);
                     addItem({
                       id: product.id,
                       name: product.name,
@@ -147,6 +168,7 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
               </div>
             </div>
           </article>
+          </TiltCard>
         );
       })}
     </div>

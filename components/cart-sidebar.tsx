@@ -31,21 +31,22 @@ export function CartSidebar({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-deep-chocolate/40 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 z-50 bg-bb-ink/50"
         onClick={onClose}
         aria-hidden
       />
       <aside
-        className="cart-drawer fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-border/70 bg-soft-buttercream shadow-2xl"
+        className="cart-drawer fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l-2 border-bb-ink bg-background"
+        data-lenis-prevent=""
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
       >
-        <div className="flex items-center justify-between border-b border-border/60 bg-vanilla-white/90 px-4 py-4 backdrop-blur-sm">
+        <div className="flex items-center justify-between border-b border-border bg-background px-4 py-4">
           <div>
             <h2
               id="cart-drawer-title"
-              className="font-serif text-xl text-deep-chocolate"
+              className="font-heading text-display-sm font-semibold text-bb-ink"
             >
               Your cart
             </h2>
@@ -58,7 +59,7 @@ export function CartSidebar({
           <button
             type="button"
             onClick={onClose}
-            className="focus-ring rounded-full p-2 text-deep-chocolate hover:bg-pastel-peach/60"
+            className="focus-ring rounded-full p-2 text-bb-ink hover:bg-muted"
             aria-label="Close cart"
           >
             <X className="h-5 w-5" />
@@ -68,31 +69,29 @@ export function CartSidebar({
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-pastel-peach/70 text-caramel-gold">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted text-bb-ink-pink">
                 <ShoppingBag className="h-6 w-6" aria-hidden />
               </div>
-              <p className="font-serif text-xl text-deep-chocolate">
+              <p className="font-heading text-display-sm font-semibold text-bb-ink">
                 Your cart is empty
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
                 Browse the shop and add something sweet.
               </p>
-              <Link
-                href="/shop"
-                onClick={onClose}
-                className="focus-ring mt-6 inline-flex rounded-full bg-caramel-gold px-5 py-2.5 text-sm font-medium text-white transition hover:bg-caramel-gold/90"
-              >
-                Go to shop
-              </Link>
+              <Button asChild className="mt-6">
+                <Link href="/shop" onClick={onClose}>
+                  Go to shop
+                </Link>
+              </Button>
             </div>
           ) : (
             <ul className="space-y-3">
               {items.map((item) => (
                 <li
                   key={item.id}
-                  className="flex gap-3 rounded-2xl border border-border/50 bg-white/85 p-3 shadow-sm"
+                  className="flex gap-3 rounded-lg border border-border bg-card p-3"
                 >
-                  <div className="relative h-[4.5rem] w-[4.5rem] flex-shrink-0 overflow-hidden rounded-xl bg-pastel-peach/40">
+                  <div className="relative h-[4.5rem] w-[4.5rem] flex-shrink-0 overflow-hidden rounded-full bg-muted">
                     {item.image ? (
                       <Image
                         src={item.image}
@@ -108,30 +107,30 @@ export function CartSidebar({
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="truncate font-medium text-sm text-deep-chocolate">
+                      <h3 className="truncate font-heading text-sm font-semibold text-bb-ink">
                         {item.name}
                       </h3>
                       <button
                         type="button"
                         onClick={() => removeItem(item.id)}
-                        className="focus-ring rounded-full p-1 text-muted-foreground hover:bg-pastel-peach/50 hover:text-deep-chocolate"
+                        className="focus-ring rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-bb-ink"
                         aria-label={`Remove ${item.name}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                    <p className="text-sm font-semibold text-caramel-gold">
+                    <p className="text-sm font-semibold text-bb-ink-pink">
                       {item.price}
                     </p>
                     <div className="mt-auto flex items-center justify-between pt-2">
-                      <div className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-vanilla-white p-0.5">
+                      <div className="inline-flex items-center gap-1 rounded-full border border-input bg-background p-0.5 text-bb-ink">
                         <button
                           type="button"
                           onClick={() =>
                             updateQuantity(item.id, item.quantity - 1)
                           }
                           disabled={item.quantity <= 1}
-                          className="focus-ring flex h-7 w-7 items-center justify-center rounded-full hover:bg-soft-buttercream disabled:opacity-40"
+                          className="focus-ring flex h-7 w-7 items-center justify-center rounded-full hover:bg-muted disabled:opacity-40"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="h-3 w-3" />
@@ -148,13 +147,13 @@ export function CartSidebar({
                             item.stockCount !== undefined &&
                             item.quantity >= item.stockCount
                           }
-                          className="focus-ring flex h-7 w-7 items-center justify-center rounded-full hover:bg-soft-buttercream disabled:opacity-40"
+                          className="focus-ring flex h-7 w-7 items-center justify-center rounded-full hover:bg-muted disabled:opacity-40"
                           aria-label="Increase quantity"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
                       </div>
-                      <span className="text-xs font-medium tabular-nums text-deep-chocolate">
+                      <span className="text-xs font-medium tabular-nums text-bb-ink">
                         {formatCentsToCurrency(
                           item.priceInCents * item.quantity
                         )}
@@ -168,16 +167,18 @@ export function CartSidebar({
         </div>
 
         {items.length > 0 ? (
-          <div className="sticky-checkout-bar border-t border-border/60 bg-vanilla-white/95 px-4 pt-4 backdrop-blur-sm">
+          <div className="sticky-checkout-bar border-t border-border px-4 pt-4">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Subtotal</span>
-              <span className="font-serif text-xl font-medium text-caramel-gold">
+              <span className="font-heading text-xl font-semibold text-bb-ink">
                 {formatCentsToCurrency(getTotalPriceInCents())}
               </span>
             </div>
             <Button
               onClick={onCheckout}
-              className="focus-ring btn-3d h-12 w-full text-base bg-caramel-gold text-white hover:bg-caramel-gold/90"
+              variant="brand"
+              size="lg"
+              className="w-full"
             >
               Proceed to checkout
             </Button>

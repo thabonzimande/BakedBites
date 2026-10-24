@@ -34,6 +34,8 @@ export const createCheckoutSchema = z.object({
   preferredTime: z.string().min(1),
   notes: z.string().trim().max(2000),
   paymentMode: z.enum(["yoco", "bank_transfer"]),
+  receiveMethod: z.enum(["pickup", "local_delivery", "international"]),
+  paymentChoice: z.enum(["yoco", "international", "bank_transfer"]),
 });
 
 export type CreateCheckoutPayload = z.infer<typeof createCheckoutSchema>;
@@ -89,7 +91,7 @@ export async function createCheckoutOrder(
 
   const input = parsed.data;
 
-  if (input.fulfillmentType === "delivery") {
+  if (input.fulfillmentType === "delivery" && input.receiveMethod !== "international") {
     const address = input.deliveryAddress ?? "";
     if (address.length === 0 && !(input.deliveryArea && input.deliveryArea.length > 0)) {
       return {
@@ -155,10 +157,13 @@ export async function createCheckoutOrder(
 
   let deliveryFeeCents = 0;
   try {
-    deliveryFeeCents = computeDeliveryFeeCents({
-      fulfillmentType: input.fulfillmentType,
-      deliveryArea: input.deliveryArea,
-    });
+    deliveryFeeCents =
+      input.receiveMethod === "international"
+        ? 0
+        : computeDeliveryFeeCents({
+            fulfillmentType: input.fulfillmentType,
+            deliveryArea: input.deliveryArea,
+          });
   } catch (err: unknown) {
     return {
       success: false,

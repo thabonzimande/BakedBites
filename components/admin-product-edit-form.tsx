@@ -43,7 +43,7 @@ export function AdminProductEditForm({
   }
 
   return (
-    <div className="flex min-w-[12rem] flex-col gap-2.5 rounded-xl border border-border/60 bg-soft-buttercream/60 p-3 text-sm">
+    <div className="flex min-w-[12rem] flex-col gap-2.5 rounded-md border border-border bg-muted p-3 text-sm">
       <label className="flex items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">Stock</span>
         <input
@@ -51,7 +51,7 @@ export function AdminProductEditForm({
           min={0}
           value={stock}
           onChange={(e) => setStock(Number.parseInt(e.target.value, 10) || 0)}
-          className="focus-ring w-24 rounded-lg border border-border bg-white px-2 py-1.5 tabular-nums"
+          className="focus-ring w-24 rounded-md border border-input bg-card px-2 py-1.5 tabular-nums"
         />
       </label>
       <label className="flex items-center justify-between gap-3">
@@ -61,7 +61,7 @@ export function AdminProductEditForm({
           min={1}
           value={price}
           onChange={(e) => setPrice(Number.parseInt(e.target.value, 10) || 0)}
-          className="focus-ring w-28 rounded-lg border border-border bg-white px-2 py-1.5 tabular-nums"
+          className="focus-ring w-28 rounded-md border border-input bg-card px-2 py-1.5 tabular-nums"
         />
       </label>
       <label className="flex items-center gap-2">
@@ -69,20 +69,19 @@ export function AdminProductEditForm({
           type="checkbox"
           checked={active}
           onChange={(e) => setActive(e.target.checked)}
-          className="accent-caramel-gold"
+          className="accent-bb-ink-pink"
         />
-        <span className="text-xs text-deep-chocolate">Active on shop</span>
+        <span className="text-xs text-bb-ink">Active on shop</span>
       </label>
       <Button
         type="button"
         size="sm"
         disabled={pending}
         onClick={handleSave}
-        className="bg-caramel-gold text-white hover:bg-caramel-gold/90"
       >
         {pending ? "Saving…" : "Save"}
       </Button>
-      {error !== null && <p className="text-xs text-red-700">{error}</p>}
+      {error !== null && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

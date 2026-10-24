@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Sparkle } from "@/components/brand/sparkle";
+import { Reveal } from "@/components/brand/reveal";
 
 const SERVICES: readonly {
   title: string;
@@ -80,23 +82,24 @@ const STEPS: readonly { step: string; title: string; body: string }[] = [
 export default function ServicesPage(): React.ReactNode {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
-      <header className="text-center">
-        <h1 className="font-heading text-4xl text-deep-chocolate md:text-5xl">
+      <header className="max-w-2xl">
+        <p className="eyebrow">What we bake</p>
+        <h1 className="mt-3 font-heading text-display-lg font-semibold text-bb-ink">
           Our services
         </h1>
-        <p className="mt-4 font-serif text-lg text-muted-foreground">
+        <p className="mt-4 text-lede text-muted-foreground">
           Cakes, parties, and bespoke bakes — made to match your celebration.
         </p>
       </header>
 
-      <div className="mt-14 grid gap-12 lg:gap-16">
+      <div className="mt-14 grid gap-16 lg:gap-24">
         {SERVICES.map((service, index) => (
-          <div
+          <Reveal
             key={service.title}
-            className="grid items-center gap-8 lg:grid-cols-2"
+            className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14"
           >
             <div
-              className={`relative aspect-[4/3] overflow-hidden rounded-2xl ${
+              className={`relative aspect-[4/3] overflow-hidden rounded-lg ${
                 index % 2 === 1 ? "lg:order-2" : "lg:order-1"
               }`}
             >
@@ -111,75 +114,59 @@ export default function ServicesPage(): React.ReactNode {
             <div
               className={index % 2 === 1 ? "lg:order-1" : "lg:order-2"}
             >
-              <h2 className="font-heading text-3xl text-deep-chocolate">
+              <h2 className="font-heading text-display-md font-semibold text-bb-ink">
                 {service.title}
               </h2>
-              <p className="mt-3 font-body text-muted-foreground">
+              <p className="mt-3 text-muted-foreground">
                 {service.description}
               </p>
-              <ul className="mt-6 space-y-2 font-body text-sm text-deep-chocolate/90">
+              <ul className="mt-6 space-y-2 text-sm text-bb-ink">
                 {service.bullets.map((b) => (
-                  <li key={b} className="flex gap-2">
-                    <span className="text-caramel-gold">✓</span>
+                  <li key={b} className="flex items-center gap-2.5">
+                    <Sparkle className="h-3 w-3 shrink-0 text-bb-hot" />
                     {b}
                   </li>
                 ))}
               </ul>
-              <Button
-                asChild
-                className="mt-8 rounded-full bg-caramel-gold px-8 text-white hover:bg-caramel-gold/90"
-              >
+              <Button asChild className="mt-8">
                 <Link href={service.href}>{service.cta}</Link>
               </Button>
             </div>
-          </div>
+          </Reveal>
         ))}
       </div>
 
-      <section className="relative mt-20 overflow-hidden rounded-2xl">
-        <div className="relative aspect-[21/8] min-h-[180px] w-full">
-          <Image
-            src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=1600&q=80"
-            alt=""
-            fill
-            className="object-cover"
-            sizes="100vw"
-          />
-        </div>
-        <div className="absolute inset-0 flex items-center justify-center bg-black/35 p-6">
-          <div className="glassmorphic-card max-w-lg p-6 text-center">
-            <h2 className="font-heading text-2xl text-deep-chocolate md:text-3xl">
-              Big celebration coming up?
-            </h2>
-            <Button
-              asChild
-              className="mt-4 rounded-full bg-caramel-gold text-white hover:bg-caramel-gold/90"
-            >
-              <Link href="/contact">Plan with us</Link>
-            </Button>
-          </div>
-        </div>
+      <section className="mt-24 flex flex-col items-start gap-6 rounded-lg bg-bb-ink px-6 py-12 text-bb-cream md:flex-row md:items-center md:justify-between md:px-12">
+        <h2 className="font-heading text-display-md font-semibold">
+          Big celebration coming up?
+        </h2>
+        <Button
+          asChild
+          variant="brand"
+          size="lg"
+          className="focus-visible:ring-bb-cream focus-visible:ring-offset-bb-ink"
+        >
+          <Link href="/contact">Plan with us</Link>
+        </Button>
       </section>
 
-      <section className="mt-20 rounded-2xl bg-soft-buttercream/80 px-6 py-12 md:px-10">
-        <h2 className="text-center font-heading text-3xl text-deep-chocolate">
+      <section className="mt-24">
+        <h2 className="font-heading text-display-md font-semibold text-bb-ink">
           How we work
         </h2>
-        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal className="mt-10 grid gap-8 border-t-2 border-bb-ink pt-8 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s) => (
-            <div key={s.step} className="text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-caramel-gold font-heading text-xl text-white">
-                {s.step}
-              </div>
-              <h3 className="mt-4 font-serif text-lg text-deep-chocolate">
+            <div key={s.step}>
+              <p className="font-heading text-display-md font-semibold text-bb-ink-pink">
+                {s.step.padStart(2, "0")}
+              </p>
+              <h3 className="mt-3 font-heading text-lg font-semibold text-bb-ink">
                 {s.title}
               </h3>
-              <p className="mt-2 font-body text-sm text-muted-foreground">
-                {s.body}
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{s.body}</p>
             </div>
           ))}
-        </div>
+        </Reveal>
       </section>
     </div>
   );

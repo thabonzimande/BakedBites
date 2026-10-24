@@ -1,6 +1,8 @@
 import { ShopPageClient } from "@/components/shop-page-client";
 import { getShopProducts } from "@/lib/get-shop-products";
 
+export const dynamic = "force-dynamic";
+
 interface ShopPageProps {
   searchParams: { category?: string; occasion?: string };
 }

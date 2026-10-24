@@ -2,157 +2,126 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Baked Bites — warm cream & paper, copper accent (no bright pink) */
+/* Baked Bites — palette sampled from the logo badge (hue ~335) on its cream ground */
 :root {
-  --pastel-peach: 32 28% 93%;
-  --soft-buttercream: 38 35% 96%;
-  --caramel-gold: 24 42% 44%;
-  --deep-chocolate: 25 22% 24%;
-  --vanilla-white: 40 28% 98%;
+  --bb-hot: 335 85% 50%;
+  --bb-berry: 335 65% 53%;
+  --bb-rose: 334 73% 64%;
+  --bb-blush: 335 67% 80%;
+  --bb-cream: 18 81% 96%;
+  --bb-ink: 333 59% 14%;
+  --bb-ink-pink: 334 76% 39%;
 
-  --background: var(--vanilla-white);
-  --foreground: var(--deep-chocolate);
-  --primary: var(--pastel-peach);
-  --primary-foreground: var(--deep-chocolate);
-  --secondary: var(--soft-buttercream);
-  --secondary-foreground: var(--deep-chocolate);
-  --accent: var(--caramel-gold);
-  --accent-foreground: 0 0% 100%;
-  --card: 0 0% 100%;
-  --card-foreground: var(--deep-chocolate);
-  --muted: 30 12% 92%;
-  --muted-foreground: 25 10% 40%;
-  --border: 30 14% 88%;
-  --ring: var(--caramel-gold);
-  --radius: 0.75rem;
+  --background: var(--bb-cream);
+  --foreground: var(--bb-ink);
+  --primary: var(--bb-ink-pink);
+  --primary-foreground: var(--bb-cream);
+  --secondary: var(--bb-blush);
+  --secondary-foreground: var(--bb-ink);
+  --accent: var(--bb-hot);
+  --accent-foreground: var(--bb-cream);
+  --card: 18 100% 98%;
+  --card-foreground: var(--bb-ink);
+  --muted: 335 60% 94%;
+  --muted-foreground: 333 22% 34%;
+  --border: var(--bb-blush);
+  --input: 333 25% 52%;
+  --ring: var(--bb-ink-pink);
+  --destructive: 0 68% 38%;
+  --destructive-foreground: var(--bb-cream);
+  --destructive-soft: 0 70% 95%;
+  --success: 152 55% 24%;
+  --success-foreground: var(--bb-cream);
+  --success-soft: 150 45% 93%;
+  --radius: 0.625rem;
 
-  --font-body: var(--font-poppins);
-  --font-heading: var(--font-sacramento);
-  --font-serif: var(--font-playfair);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-crisp: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 140ms;
+  --dur-ui: 280ms;
+  --dur-reveal: 600ms;
+  --motion-micro: 180ms;
+  --motion-fast: 300ms;
+  --motion-base: 600ms;
+  --motion-slow: 1000ms;
+
+  /* `cinematic:` lives in tailwind.config.ts (Tailwind 3 has no @custom-variant).
+     It matches cinematicQuery: min-width 64rem, fine pointer, motion allowed. */
+
+  --font-body: var(--font-figtree);
+  --font-heading: var(--font-fraunces);
 }
 
 @layer base {
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: auto;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-body text-foreground;
   }
   h1,
   h2,
   h3,
   h4,
   h5,
-  h6 {
+  h6,
+  .font-heading {
     font-family: var(--font-heading);
+    font-variation-settings:
+      "SOFT" 100,
+      "WONK" 1;
+  }
+  ::selection {
+    background: hsl(var(--bb-blush));
+    color: hsl(var(--bb-ink));
   }
 }
 
 @layer components {
-  .glassmorphic-card {
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(14px);
-    border: 1px solid hsl(30 14% 88% / 0.85);
-    border-radius: 1.125rem;
-    box-shadow: 0 8px 28px hsl(25 20% 20% / 0.06);
+  /* Small tracked caps, after the "Est. 2022" mark on the logo */
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: hsl(var(--bb-ink-pink));
   }
 
-  .btn-3d {
-    box-shadow:
-      0 4px 0 hsl(var(--caramel-gold)),
-      0 6px 12px hsl(24 30% 25% / 0.12);
-    transition: transform 0.15s, box-shadow 0.15s;
+  /* Hard offset shadow appears on hover — the logo wordmark's shadow, never blurred */
+  .card-lift {
+    transition:
+      transform var(--dur-press) var(--ease-crisp),
+      box-shadow var(--dur-press) var(--ease-crisp);
   }
-  .btn-3d:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      0 6px 0 hsl(var(--caramel-gold)),
-      0 8px 16px hsl(24 30% 25% / 0.15);
-  }
-  .btn-3d:active {
-    transform: translateY(1px);
-    box-shadow:
-      0 2px 0 hsl(var(--caramel-gold)),
-      0 3px 6px hsl(24 30% 25% / 0.1);
+  .card-lift:hover,
+  .card-lift:focus-within {
+    transform: translate(-3px, -3px);
+    box-shadow: 3px 3px 0 0 hsl(var(--bb-berry));
   }
 
-  .input-3d {
-    box-shadow:
-      inset 0 2px 4px hsl(25 15% 40% / 0.06),
-      0 1px 2px hsl(25 15% 40% / 0.04);
-    transition: box-shadow 0.15s, border-color 0.15s;
+  .field {
+    width: 100%;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid hsl(var(--input));
+    background: hsl(var(--card));
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
+    color: hsl(var(--foreground));
+    outline: none;
   }
-  .input-3d:focus {
-    box-shadow:
-      inset 0 2px 4px hsl(25 15% 40% / 0.08),
-      0 0 0 3px hsl(var(--caramel-gold) / 0.22);
+  .field::placeholder {
+    color: hsl(var(--muted-foreground));
   }
-
-  .card-3d {
-    box-shadow:
-      0 4px 6px hsl(25 15% 40% / 0.05),
-      0 10px 24px hsl(25 15% 40% / 0.07),
-      0 1px 2px hsl(25 15% 40% / 0.04);
-    transition: transform 0.2s, box-shadow 0.2s;
-  }
-  .card-3d:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      0 8px 12px hsl(25 15% 40% / 0.07),
-      0 16px 32px hsl(25 15% 40% / 0.1),
-      0 2px 4px hsl(25 15% 40% / 0.05);
-  }
-
-  .glowing-button {
-    position: relative;
-    overflow: hidden;
-  }
-  .glowing-button::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.35),
-      transparent
-    );
-    transform: translateX(-100%);
-    animation: shimmer 2.5s infinite;
-  }
-
-  .professional-gradient-bg {
-    background: linear-gradient(
-      135deg,
-      hsl(var(--vanilla-white)),
-      hsl(var(--soft-buttercream)),
-      hsl(var(--pastel-peach) / 0.65)
-    );
-    background-size: 300% 300%;
-    animation: gradient-shift 18s ease infinite;
-  }
-
-  .baked-hero-overlay {
-    background: linear-gradient(
-      to bottom,
-      hsl(40 28% 98% / 0.15),
-      hsl(40 28% 98% / 0.88)
-    );
-  }
-
-  .order-policy-wave {
-    background: linear-gradient(
-      180deg,
-      hsl(32 28% 94%) 0%,
-      hsl(40 28% 98%) 100%
-    );
-  }
-
-  .display-heading {
-    font-family: var(--font-heading);
-    font-size: clamp(2.25rem, 4vw + 1rem, 3.5rem);
-    line-height: 1.1;
-    color: hsl(var(--deep-chocolate));
+  .field:focus-visible {
+    border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 2px hsl(var(--ring));
   }
 
   .stock-pill {
@@ -160,52 +129,48 @@
     align-items: center;
     gap: 0.25rem;
     border-radius: 999px;
-    padding: 0.2rem 0.65rem;
-    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 600;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.02em;
   }
-
   .stock-pill--ok {
-    background: hsl(32 40% 88%);
-    color: hsl(25 28% 28%);
+    background: hsl(var(--card));
+    color: hsl(var(--bb-ink));
   }
-
   .stock-pill--low {
-    background: hsl(24 55% 90%);
-    color: hsl(24 50% 32%);
+    background: hsl(var(--bb-blush));
+    color: hsl(var(--bb-ink));
   }
-
   .stock-pill--out {
-    background: hsl(30 10% 90%);
-    color: hsl(25 8% 42%);
+    background: hsl(var(--bb-ink));
+    color: hsl(var(--bb-cream));
+  }
+  .stock-pill--featured {
+    background: hsl(var(--bb-ink-pink));
+    color: hsl(var(--bb-cream));
   }
 
   .filter-chip {
     display: inline-flex;
     align-items: center;
     border-radius: 999px;
+    border: 1px solid hsl(var(--input));
     padding: 0.4rem 0.9rem;
     font-size: 0.8125rem;
     font-weight: 500;
-    transition:
-      background-color 0.2s ease-out,
-      color 0.2s ease-out,
-      border-color 0.2s ease-out,
-      transform 0.2s ease-out;
+    transition: transform var(--dur-press) var(--ease-crisp);
   }
-
-  .filter-chip:hover {
-    transform: translateY(-1px);
+  .filter-chip:active {
+    transform: translate(1px, 1px);
   }
-
   .filter-chip:focus-visible {
-    outline: 2px solid hsl(var(--caramel-gold));
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 
   .cart-drawer {
-    animation: cart-slide-in 0.28s ease-out;
+    animation: cart-slide-in var(--dur-ui) var(--ease-crisp);
   }
 
   .sticky-checkout-bar {
@@ -213,11 +178,39 @@
     bottom: 0;
     z-index: 10;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-    background: linear-gradient(
-      to top,
-      hsl(var(--soft-buttercream)) 70%,
-      hsl(var(--soft-buttercream) / 0)
-    );
+    background: hsl(var(--card));
+  }
+
+  /* One staggered entrance per section; hidden state only when JS can reveal it */
+  .reveal > * {
+    transition:
+      opacity var(--dur-reveal) var(--ease-crisp),
+      transform var(--dur-reveal) var(--ease-crisp);
+  }
+  .reveal > *:nth-child(2) {
+    transition-delay: 80ms;
+  }
+  .reveal > *:nth-child(3) {
+    transition-delay: 160ms;
+  }
+  .reveal > *:nth-child(n + 4) {
+    transition-delay: 240ms;
+  }
+  @media (scripting: enabled) {
+    .reveal:not([data-visible="true"]) > * {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  .sparkle-pop {
+    animation: sparkle-pop var(--dur-reveal) var(--ease-pop) forwards;
+  }
+  .swirl-drift {
+    animation: swirl-drift 28s ease-in-out infinite alternate;
+  }
+  .ring-spin {
+    animation: ring-spin 40s linear infinite;
   }
 }
 
@@ -230,27 +223,21 @@
   }
 
   .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-gold focus-visible:ring-offset-2 focus-visible:ring-offset-vanilla-white;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 }
 
-@keyframes gradient-shift {
-  0%,
-  100% {
-    background-position: 0% 50%;
+@keyframes mask-rise {
+  from {
+    transform: translateY(110%);
   }
-  50% {
-    background-position: 100% 50%;
+  to {
+    transform: translateY(0%);
   }
 }
 
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
+.mask-rise {
+  animation: mask-rise var(--motion-base) var(--ease-expo) both;
 }
 
 @keyframes cart-slide-in {
@@ -261,5 +248,52 @@
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+@keyframes sparkle-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-45deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8) rotate(20deg);
+  }
+}
+
+@keyframes swirl-drift {
+  from {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  to {
+    transform: translate(3%, -4%) rotate(8deg) scale(1.04);
+  }
+}
+
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal > * {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

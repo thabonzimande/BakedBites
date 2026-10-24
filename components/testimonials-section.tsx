@@ -1,4 +1,7 @@
-import { Star } from "lucide-react";
+import Image from "next/image";
+import { Sparkle } from "@/components/brand/sparkle";
+import { Reveal } from "@/components/brand/reveal";
+import { VelocitySkew } from "@/components/motion/velocity-skew";
 
 const REVIEWS: readonly { name: string; text: string }[] = [
   {
@@ -20,31 +23,51 @@ const REVIEWS: readonly { name: string; text: string }[] = [
 ];
 
 export function TestimonialsSection(): React.ReactNode {
+  const [featured, ...rest] = REVIEWS;
+
   return (
-    <section className="border-t border-border/50 bg-soft-buttercream/60 py-16 md:py-20">
-      <div className="mx-auto max-w-6xl px-4">
-        <h2 className="text-center font-heading text-4xl text-deep-chocolate md:text-5xl">
-          Sweet words
-        </h2>
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {REVIEWS.map((review) => (
-            <div
-              key={review.name}
-              className="card-3d rounded-2xl border border-border/60 bg-white p-6 shadow-sm"
-            >
-              <div className="flex gap-0.5 text-caramel-gold" aria-hidden>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="h-4 w-4 fill-current" />
-                ))}
-              </div>
-              <p className="mt-4 font-body text-sm leading-relaxed text-deep-chocolate/90">
-                &ldquo;{review.text}&rdquo;
-              </p>
-              <p className="mt-4 font-medium text-caramel-gold">{review.name}</p>
+    <section className="overflow-x-clip border-t border-border bg-muted py-16 md:py-24">
+      <Reveal className="mx-auto grid max-w-6xl gap-12 px-4 md:grid-cols-12 md:gap-10">
+        <div className="md:col-span-7">
+          <h2 className="eyebrow">Sweet words</h2>
+          <div className="mt-8 flex items-start gap-6">
+            <div className="relative hidden h-28 w-28 shrink-0 sm:block md:h-36 md:w-36">
+              <Image
+                src="/baked-bites/client1.jpg"
+                alt="A Baked Bites customer with her flower cake"
+                fill
+                className="rounded-full border-4 border-bb-cream object-cover object-top"
+                sizes="144px"
+              />
+              <Sparkle className="absolute -right-1 -top-1 h-6 w-6 text-bb-hot" />
             </div>
-          ))}
+            <figure>
+              <VelocitySkew strength={0.55} className="">
+                <blockquote className="font-heading text-display-md font-medium text-bb-ink">
+                  &ldquo;{featured.text}&rdquo;
+                </blockquote>
+              </VelocitySkew>
+              <figcaption className="mt-5 text-sm font-semibold text-bb-ink-pink">
+                {featured.name}
+              </figcaption>
+            </figure>
+          </div>
         </div>
-      </div>
+        <ul className="flex flex-col gap-8 md:col-span-5 md:mt-20 md:border-l md:border-border md:pl-10">
+          {rest.map((review) => (
+            <li key={review.name}>
+              <figure>
+                <blockquote className="text-base leading-relaxed text-bb-ink">
+                  &ldquo;{review.text}&rdquo;
+                </blockquote>
+                <figcaption className="mt-2 text-sm font-semibold text-bb-ink-pink">
+                  {review.name}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </Reveal>
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { formatZarFromCents } from "@/lib/types/commerce";
 export default async function AdminProductsPage(): Promise<React.ReactNode> {
   if (!isSupabaseAdminConfigured()) {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-white/70 p-8 text-center text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-input bg-card p-8 text-center text-muted-foreground">
         Configure Supabase env vars to manage products.
       </div>
     );
@@ -27,7 +27,7 @@ export default async function AdminProductsPage(): Promise<React.ReactNode> {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="display-heading text-[2.25rem]">Products</h1>
+        <h1 className="font-heading text-display-md font-semibold text-bb-ink">Products</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Adjust stock, price, and visibility.
         </p>
@@ -39,12 +39,12 @@ export default async function AdminProductsPage(): Promise<React.ReactNode> {
           return (
             <li
               key={product.id}
-              className="rounded-2xl border border-border/60 bg-white/90 p-4 shadow-sm md:p-5"
+              className="rounded-lg border border-border bg-card p-4 md:p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-deep-chocolate">
+                    <p className="font-medium text-bb-ink">
                       {product.name}
                     </p>
                     {!product.isActive ? (
@@ -59,7 +59,7 @@ export default async function AdminProductsPage(): Promise<React.ReactNode> {
                   <p className="mt-1 text-xs text-muted-foreground">
                     {product.slug} · {formatZarFromCents(product.priceCents)}
                   </p>
-                  <p className="mt-2 text-sm text-deep-chocolate">
+                  <p className="mt-2 text-sm text-bb-ink">
                     Stock:{" "}
                     <span className="font-semibold tabular-nums">
                       {product.stockCount}

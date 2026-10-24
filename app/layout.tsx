@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
-import { Poppins, Sacramento, Playfair_Display } from "next/font/google";
+import { Fraunces, Figtree } from "next/font/google";
 import { AppProviders } from "@/components/app-providers";
 import { SiteShell } from "@/components/site-shell";
+import { SmoothScroll } from "@/components/motion/smooth-scroll";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
-const poppins = Poppins({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-poppins",
+  axes: ["SOFT", "WONK", "opsz"],
+  variable: "--font-fraunces",
 });
 
-const sacramento = Sacramento({
+const figtree = Figtree({
   subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-sacramento",
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
+  variable: "--font-figtree",
 });
 
 export const metadata: Metadata = {
@@ -35,11 +31,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${poppins.variable} ${sacramento.variable} ${playfair.variable}`}
+      className={`${fraunces.variable} ${figtree.variable}`}
     >
       <body className="min-h-screen antialiased">
         <AppProviders>
-          <SiteShell>{children}</SiteShell>
+          <SmoothScroll>
+            <SiteShell>{children}</SiteShell>
+          </SmoothScroll>
         </AppProviders>
       </body>
     </html>

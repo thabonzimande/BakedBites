@@ -39,19 +39,19 @@ export default function AdminLoginForm(): React.ReactNode {
 
   return (
     <div className="mx-auto max-w-md">
-      <div className="rounded-2xl border border-border/60 bg-white/90 p-6 shadow-sm md:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-caramel-gold">
+      <div className="rounded-lg border border-border bg-card p-6 md:p-8">
+        <p className="eyebrow">
           Kitchen access
         </p>
-        <h1 className="display-heading mt-2 text-[2rem]">Admin login</h1>
+        <h1 className="mt-2 font-heading text-display-md font-semibold text-bb-ink">Admin login</h1>
         {unauthorized && (
-          <p className="mt-3 rounded-xl bg-pastel-peach/60 px-3 py-2 text-sm text-deep-chocolate">
+          <p className="mt-3 rounded-md bg-muted px-3 py-2 text-sm text-bb-ink">
             That account is not on the admin allowlist.
           </p>
         )}
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="email" className="text-sm font-medium text-deep-chocolate">
+            <label htmlFor="email" className="text-sm font-medium text-bb-ink">
               Email
             </label>
             <input
@@ -60,13 +60,13 @@ export default function AdminLoginForm(): React.ReactNode {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="input-3d focus-ring mt-1 w-full rounded-xl border border-border bg-vanilla-white px-3 py-2.5 text-sm"
+              className="field mt-1"
             />
           </div>
           <div>
             <label
               htmlFor="password"
-              className="text-sm font-medium text-deep-chocolate"
+              className="text-sm font-medium text-bb-ink"
             >
               Password
             </label>
@@ -76,16 +76,16 @@ export default function AdminLoginForm(): React.ReactNode {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="input-3d focus-ring mt-1 w-full rounded-xl border border-border bg-vanilla-white px-3 py-2.5 text-sm"
+              className="field mt-1"
             />
           </div>
           {error !== null && (
-            <p className="text-sm text-red-700">{error}</p>
+            <p className="text-sm text-destructive">{error}</p>
           )}
           <Button
             type="submit"
             disabled={pending}
-            className="btn-3d w-full bg-caramel-gold text-white hover:bg-caramel-gold/90"
+            className="w-full"
           >
             {pending ? "Signing in…" : "Sign in"}
           </Button>

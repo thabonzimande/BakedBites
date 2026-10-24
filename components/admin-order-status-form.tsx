@@ -38,7 +38,7 @@ export function AdminOrderStatusForm({
   }
 
   return (
-    <div className="flex min-w-[10rem] flex-col gap-2 rounded-xl border border-border/60 bg-soft-buttercream/60 p-3">
+    <div className="flex min-w-[10rem] flex-col gap-2 rounded-md border border-border bg-muted p-3">
       <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         Update status
       </p>
@@ -47,7 +47,7 @@ export function AdminOrderStatusForm({
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as OrderStatus)}
-            className="focus-ring rounded-lg border border-border bg-white px-2 py-1.5 text-sm capitalize"
+            className="focus-ring rounded-md border border-input bg-card px-2 py-1.5 text-sm capitalize"
           >
             <option value={currentStatus}>
               {currentStatus.replace(/_/g, " ")}
@@ -63,7 +63,6 @@ export function AdminOrderStatusForm({
             size="sm"
             disabled={pending || status === currentStatus}
             onClick={handleSave}
-            className="bg-caramel-gold text-white hover:bg-caramel-gold/90"
           >
             {pending ? "Saving…" : "Update"}
           </Button>
@@ -71,7 +70,7 @@ export function AdminOrderStatusForm({
       ) : (
         <p className="text-xs text-muted-foreground">No further transitions</p>
       )}
-      {error !== null && <p className="text-xs text-red-700">{error}</p>}
+      {error !== null && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

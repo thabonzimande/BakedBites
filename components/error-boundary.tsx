@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<
       }
       return (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <h2 className="font-serif text-2xl text-deep-chocolate mb-4">
+          <h2 className="mb-4 font-heading text-display-sm font-semibold text-bb-ink">
             Something went wrong
           </h2>
           <p className="text-muted-foreground mb-6">
@@ -45,7 +45,6 @@ export class ErrorBoundary extends Component<
           </p>
           <Button
             onClick={() => this.setState({ hasError: false, error: null })}
-            className="btn-3d bg-caramel-gold text-white"
           >
             Try Again
           </Button>

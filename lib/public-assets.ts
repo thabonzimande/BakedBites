@@ -14,6 +14,26 @@ function readDirSafe(dir: string): string[] {
   }
 }
 
+function isDirectory(absPath: string): boolean {
+  try {
+    return fs.statSync(absPath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function publicSrc(relativeDir: string, filename: string): string {
+  const segments = relativeDir.split(/[/\\]/).filter((segment) => segment.length > 0);
+  return `/${[...segments, filename].map((segment) => encodeURIComponent(segment)).join("/")}`;
+}
+
+function categorySlug(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 /**
  * Raster files under a folder inside /public, e.g. "Images" or "baked-bites/gallery".
  */
@@ -23,10 +43,10 @@ function listRasterInPublicRelative(relativeDir: string): GalleryFileEntry[] {
     .filter((f) => IMAGE_EXT.test(f))
     .sort()
     .map((filename) => {
-      const urlPath = path.join(relativeDir, filename).replace(/\\/g, "/");
+      const id = path.join(relativeDir, filename).replace(/\\/g, "/");
       return {
-        id: `${relativeDir}/${filename}`,
-        src: `/${urlPath}`,
+        id,
+        src: publicSrc(relativeDir, filename),
         filename,
       };
     });
@@ -36,6 +56,44 @@ export interface GalleryFileEntry {
   readonly id: string;
   readonly src: string;
   readonly filename: string;
+}
+
+export interface GalleryCategory {
+  readonly id: string;
+  readonly title: string;
+  readonly images: readonly GalleryFileEntry[];
+}
+
+const PICTURES_RELATIVE = path.join("baked-bites", "BakedBites pictures");
+const FOLLOW_ON_NAME = /^(cakes\d*|client\d+)\.(jpe?g|png|webp|gif)$/i;
+
+/** One section per folder inside `public/baked-bites/BakedBites pictures`. */
+export function getGalleryCategories(): GalleryCategory[] {
+  const absRoot = path.join(process.cwd(), "public", PICTURES_RELATIVE);
+  const folders = readDirSafe(absRoot)
+    .filter((name) => isDirectory(path.join(absRoot, name)))
+    .sort((left, right) => left.localeCompare(right, "en", { sensitivity: "base" }));
+
+  const categories: GalleryCategory[] = [];
+  for (const folder of folders) {
+    const images = listRasterInPublicRelative(path.join(PICTURES_RELATIVE, folder));
+    if (images.length === 0) {
+      continue;
+    }
+    categories.push({
+      id: categorySlug(folder),
+      title: folder,
+      images,
+    });
+  }
+  return categories;
+}
+
+/** Older kitchen photos that sit after the folder categories. */
+export function getGalleryFollowOnImages(): GalleryFileEntry[] {
+  return listRasterInPublicRelative("baked-bites").filter((entry) =>
+    FOLLOW_ON_NAME.test(entry.filename)
+  );
 }
 
 /**

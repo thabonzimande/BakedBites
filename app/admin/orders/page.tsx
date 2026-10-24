@@ -9,15 +9,15 @@ interface AdminOrdersPageProps {
 
 function statusBadgeClass(status: OrderStatus): string {
   if (status === "paid" || status === "ready" || status === "completed") {
-    return "bg-pastel-peach text-deep-chocolate";
+    return "bg-success-soft text-success";
   }
   if (status === "baking" || status === "received") {
-    return "bg-caramel-gold/15 text-caramel-gold";
+    return "bg-bb-blush text-bb-ink";
   }
   if (status === "payment_failed" || status === "cancelled") {
     return "bg-muted text-muted-foreground";
   }
-  return "bg-soft-buttercream text-deep-chocolate border border-border/70";
+  return "border border-input bg-card text-bb-ink";
 }
 
 export default async function AdminOrdersPage({
@@ -25,7 +25,7 @@ export default async function AdminOrdersPage({
 }: AdminOrdersPageProps): Promise<React.ReactNode> {
   if (!isSupabaseAdminConfigured()) {
     return (
-      <div className="rounded-2xl border border-dashed border-border bg-white/70 p-8 text-center text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-input bg-card p-8 text-center text-muted-foreground">
         Configure Supabase env vars to manage orders.
       </div>
     );
@@ -66,7 +66,7 @@ export default async function AdminOrdersPage({
   return (
     <div>
       <div className="mb-6">
-        <h1 className="display-heading text-[2.25rem]">Orders</h1>
+        <h1 className="font-heading text-display-md font-semibold text-bb-ink">Orders</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Fulfill paid orders and update kitchen status.
         </p>
@@ -77,8 +77,8 @@ export default async function AdminOrdersPage({
           href="/admin/orders"
           className={`filter-chip focus-ring ${
             statusFilter === null
-              ? "bg-caramel-gold text-white"
-              : "border border-border/80 bg-white text-deep-chocolate hover:bg-pastel-peach/40"
+              ? "border-bb-ink bg-bb-ink text-bb-cream"
+              : "bg-card text-bb-ink hover:bg-muted"
           }`}
         >
           All
@@ -89,8 +89,8 @@ export default async function AdminOrdersPage({
             href={`/admin/orders?status=${status}`}
             className={`filter-chip focus-ring capitalize ${
               statusFilter === status
-                ? "bg-caramel-gold text-white"
-                : "border border-border/80 bg-white text-deep-chocolate hover:bg-pastel-peach/40"
+                ? "border-bb-ink bg-bb-ink text-bb-cream"
+                : "bg-card text-bb-ink hover:bg-muted"
             }`}
           >
             {status.replace(/_/g, " ")}
@@ -99,8 +99,8 @@ export default async function AdminOrdersPage({
       </div>
 
       {(data ?? []).length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-white/70 px-6 py-14 text-center">
-          <p className="font-serif text-xl text-deep-chocolate">No orders yet</p>
+        <div className="rounded-lg border border-dashed border-input bg-card px-6 py-14 text-center">
+          <p className="font-heading text-xl font-semibold text-bb-ink">No orders yet</p>
           <p className="mt-2 text-sm text-muted-foreground">
             New checkouts will appear here.
           </p>
@@ -112,7 +112,7 @@ export default async function AdminOrdersPage({
             return (
               <li
                 key={row.id as string}
-                className="rounded-2xl border border-border/60 bg-white/90 p-4 shadow-sm md:p-5"
+                className="rounded-lg border border-border bg-card p-4 md:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1 space-y-2">
@@ -128,17 +128,17 @@ export default async function AdminOrdersPage({
                         )}
                       </span>
                     </div>
-                    <p className="font-medium text-deep-chocolate">
+                    <p className="font-medium text-bb-ink">
                       {row.customer_name as string}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {row.email as string} · {row.phone as string}
                     </p>
-                    <p className="font-mono text-xs text-deep-chocolate/80">
+                    <p className="font-mono text-xs text-bb-ink">
                       {row.payment_reference as string}
                     </p>
                     <p className="text-sm">
-                      <span className="font-semibold text-caramel-gold">
+                      <span className="font-semibold text-bb-ink-pink">
                         {formatZarFromCents(row.total_cents as number)}
                       </span>
                       <span className="text-muted-foreground">

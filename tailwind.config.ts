@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import type { PluginAPI } from "tailwindcss/types/config";
+import { cinematicQuery } from "./lib/motion";
 
 const config: Config = {
   darkMode: ["class"],
@@ -10,11 +12,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        "pastel-peach": "hsl(var(--pastel-peach) / <alpha-value>)",
-        "soft-buttercream": "hsl(var(--soft-buttercream) / <alpha-value>)",
-        "caramel-gold": "hsl(var(--caramel-gold) / <alpha-value>)",
-        "deep-chocolate": "hsl(var(--deep-chocolate) / <alpha-value>)",
-        "vanilla-white": "hsl(var(--vanilla-white) / <alpha-value>)",
+        bb: {
+          hot: "hsl(var(--bb-hot) / <alpha-value>)",
+          berry: "hsl(var(--bb-berry) / <alpha-value>)",
+          rose: "hsl(var(--bb-rose) / <alpha-value>)",
+          blush: "hsl(var(--bb-blush) / <alpha-value>)",
+          cream: "hsl(var(--bb-cream) / <alpha-value>)",
+          ink: "hsl(var(--bb-ink) / <alpha-value>)",
+          "ink-pink": "hsl(var(--bb-ink-pink) / <alpha-value>)",
+        },
         background: "hsl(var(--background) / <alpha-value>)",
         foreground: "hsl(var(--foreground) / <alpha-value>)",
         primary: {
@@ -37,43 +43,66 @@ const config: Config = {
           DEFAULT: "hsl(var(--muted) / <alpha-value>)",
           foreground: "hsl(var(--muted-foreground) / <alpha-value>)",
         },
+        destructive: {
+          DEFAULT: "hsl(var(--destructive) / <alpha-value>)",
+          foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
+          soft: "hsl(var(--destructive-soft) / <alpha-value>)",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success) / <alpha-value>)",
+          foreground: "hsl(var(--success-foreground) / <alpha-value>)",
+          soft: "hsl(var(--success-soft) / <alpha-value>)",
+        },
         border: "hsl(var(--border) / <alpha-value>)",
+        input: "hsl(var(--input) / <alpha-value>)",
         ring: "hsl(var(--ring) / <alpha-value>)",
       },
       fontFamily: {
-        heading: ["var(--font-sacramento)", "cursive"],
-        serif: ["var(--font-playfair)", "serif"],
-        body: ["var(--font-poppins)", "sans-serif"],
+        heading: ["var(--font-fraunces)", "Georgia", "serif"],
+        body: ["var(--font-figtree)", "system-ui", "sans-serif"],
+      },
+      fontSize: {
+        "display-xl": [
+          "clamp(2.75rem, 1.6rem + 5vw, 5.5rem)",
+          { lineHeight: "1", letterSpacing: "-0.03em" },
+        ],
+        "display-lg": [
+          "clamp(2.25rem, 1.5rem + 3.2vw, 3.75rem)",
+          { lineHeight: "1.05", letterSpacing: "-0.02em" },
+        ],
+        "display-md": [
+          "clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem)",
+          { lineHeight: "1.1", letterSpacing: "-0.015em" },
+        ],
+        "display-sm": [
+          "clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem)",
+          { lineHeight: "1.15", letterSpacing: "-0.01em" },
+        ],
+        lede: ["clamp(1.0625rem, 1rem + 0.35vw, 1.25rem)", { lineHeight: "1.55" }],
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      boxShadow: {
+        hard: "4px 4px 0 0 hsl(var(--bb-ink))",
+        "hard-sm": "2px 2px 0 0 hsl(var(--bb-ink))",
+        "hard-berry": "4px 4px 0 0 hsl(var(--bb-berry))",
+      },
+      transitionTimingFunction: {
+        pop: "var(--ease-pop)",
+        crisp: "var(--ease-crisp)",
+      },
+      transitionDuration: {
+        press: "var(--dur-press)",
+        ui: "var(--dur-ui)",
+        reveal: "var(--dur-reveal)",
+      },
       keyframes: {
-        "gradient-shift": {
-          "0%, 100%": { backgroundPosition: "0% 50%" },
-          "50%": { backgroundPosition: "100% 50%" },
-        },
-        float: {
-          "0%, 100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-10px)" },
-        },
-        "fade-in-up": {
-          "0%": { opacity: "0", transform: "translateY(20px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
         "slide-up": {
           "0%": { opacity: "0", transform: "translateY(10px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        "fade-in-scale": {
-          "0%": { opacity: "0", transform: "scale(0.95)" },
-          "100%": { opacity: "1", transform: "scale(1)" },
-        },
-        shimmer: {
-          "0%": { transform: "translateX(-100%)" },
-          "100%": { transform: "translateX(100%)" },
         },
         "accordion-down": {
           from: { height: "0" },
@@ -85,18 +114,18 @@ const config: Config = {
         },
       },
       animation: {
-        "gradient-shift": "gradient-shift 15s ease infinite",
-        float: "float 3s ease-in-out infinite",
-        "fade-in-up": "fade-in-up 0.6s ease-out",
-        "slide-up": "slide-up 0.4s ease-out",
-        "fade-in-scale": "fade-in-scale 0.3s ease-out",
-        shimmer: "shimmer 2.5s infinite",
+        "slide-up": "slide-up var(--dur-ui) var(--ease-pop)",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    ({ addVariant }: PluginAPI): void => {
+      addVariant("cinematic", `@media ${cinematicQuery}`);
+    },
+  ],
 };
 
 export default config;

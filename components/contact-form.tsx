@@ -22,10 +22,10 @@ export function ContactForm(): React.ReactNode {
   return (
     <form
       onSubmit={handleSubmit}
-      className="card-3d space-y-4 rounded-2xl border border-border/60 bg-white p-6 md:p-8"
+      className="space-y-4 rounded-lg border-2 border-bb-ink bg-card p-6 shadow-hard-berry md:p-8"
     >
       <div>
-        <label htmlFor="name" className="text-sm font-medium text-deep-chocolate">
+        <label htmlFor="name" className="text-sm font-medium text-bb-ink">
           Your name
         </label>
         <input
@@ -33,11 +33,11 @@ export function ContactForm(): React.ReactNode {
           name="name"
           type="text"
           required
-          className="input-3d mt-1 w-full rounded-lg border border-border bg-vanilla-white px-3 py-2.5 font-body text-sm outline-none focus:border-caramel-gold"
+          className="field mt-1"
         />
       </div>
       <div>
-        <label htmlFor="email" className="text-sm font-medium text-deep-chocolate">
+        <label htmlFor="email" className="text-sm font-medium text-bb-ink">
           Your email
         </label>
         <input
@@ -45,39 +45,39 @@ export function ContactForm(): React.ReactNode {
           name="email"
           type="email"
           required
-          className="input-3d mt-1 w-full rounded-lg border border-border bg-vanilla-white px-3 py-2.5 font-body text-sm outline-none focus:border-caramel-gold"
+          className="field mt-1"
         />
       </div>
       <div>
-        <label htmlFor="phone" className="text-sm font-medium text-deep-chocolate">
+        <label htmlFor="phone" className="text-sm font-medium text-bb-ink">
           Your phone
         </label>
         <input
           id="phone"
           name="phone"
           type="tel"
-          className="input-3d mt-1 w-full rounded-lg border border-border bg-vanilla-white px-3 py-2.5 font-body text-sm outline-none focus:border-caramel-gold"
+          className="field mt-1"
         />
       </div>
       <div>
         <label
           htmlFor="message"
-          className="text-sm font-medium text-deep-chocolate"
+          className="text-sm font-medium text-bb-ink"
         >
-          Tell us about your floral needs
+          Tell us about your cake
         </label>
         <textarea
           id="message"
           name="message"
           rows={5}
           required
-          className="input-3d mt-1 w-full resize-y rounded-lg border border-border bg-vanilla-white px-3 py-2.5 font-body text-sm outline-none focus:border-caramel-gold"
+          className="field mt-1 resize-y"
         />
       </div>
       <Button
         type="submit"
         disabled={pending}
-        className="w-full rounded-full bg-caramel-gold text-white hover:bg-caramel-gold/90 md:w-auto md:px-10"
+        className="w-full md:w-auto md:px-10"
       >
         {pending ? "Sending…" : "Send message"}
       </Button>
