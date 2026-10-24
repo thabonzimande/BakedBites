@@ -1,7 +1,10 @@
 import fs from "fs";
 import path from "path";
+import publicAssetManifest from "@/lib/public-asset-manifest.json";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
+const MANIFEST_FILES: readonly string[] = publicAssetManifest.files;
+const MANIFEST_SET = new Set(MANIFEST_FILES);
 
 function readDirSafe(dir: string): string[] {
   try {
@@ -22,6 +25,48 @@ function isDirectory(absPath: string): boolean {
   }
 }
 
+function normalizeRelative(relativeDir: string): string {
+  return relativeDir.split(/[/\\]/).filter((segment) => segment.length > 0).join("/");
+}
+
+function manifestNamesInDir(relativeDir: string): string[] {
+  const prefix = relativeDir.length > 0 ? `${relativeDir}/` : "";
+  return MANIFEST_FILES.filter((file) => {
+    if (!file.startsWith(prefix)) {
+      return false;
+    }
+    const rest = file.slice(prefix.length);
+    return rest.length > 0 && !rest.includes("/") && IMAGE_EXT.test(rest);
+  })
+    .map((file) => file.slice(prefix.length))
+    .sort();
+}
+
+function manifestChildDirs(relativeDir: string): string[] {
+  const prefix = relativeDir.length > 0 ? `${relativeDir}/` : "";
+  const names = new Set<string>();
+  for (const file of MANIFEST_FILES) {
+    if (!file.startsWith(prefix)) {
+      continue;
+    }
+    const rest = file.slice(prefix.length);
+    const slash = rest.indexOf("/");
+    if (slash > 0) {
+      names.add(rest.slice(0, slash));
+    }
+  }
+  return [...names].sort((left, right) => left.localeCompare(right, "en", { sensitivity: "base" }));
+}
+
+function hasPublicFile(relativeFile: string): boolean {
+  const normalized = normalizeRelative(relativeFile);
+  const abs = path.join(process.cwd(), "public", ...normalized.split("/"));
+  if (fs.existsSync(abs)) {
+    return true;
+  }
+  return MANIFEST_SET.has(normalized);
+}
+
 function publicSrc(relativeDir: string, filename: string): string {
   const segments = relativeDir.split(/[/\\]/).filter((segment) => segment.length > 0);
   return `/${[...segments, filename].map((segment) => encodeURIComponent(segment)).join("/")}`;
@@ -38,18 +83,20 @@ function categorySlug(title: string): string {
  * Raster files under a folder inside /public, e.g. "Images" or "baked-bites/gallery".
  */
 function listRasterInPublicRelative(relativeDir: string): GalleryFileEntry[] {
-  const absDir = path.join(process.cwd(), "public", relativeDir);
-  return readDirSafe(absDir)
-    .filter((f) => IMAGE_EXT.test(f))
-    .sort()
-    .map((filename) => {
-      const id = path.join(relativeDir, filename).replace(/\\/g, "/");
-      return {
-        id,
-        src: publicSrc(relativeDir, filename),
-        filename,
-      };
-    });
+  const normalized = normalizeRelative(relativeDir);
+  const absDir = path.join(process.cwd(), "public", ...normalized.split("/"));
+  const diskNames = readDirSafe(absDir)
+    .filter((filename) => IMAGE_EXT.test(filename) && !isDirectory(path.join(absDir, filename)))
+    .sort();
+  const filenames = diskNames.length > 0 ? diskNames : manifestNamesInDir(normalized);
+  return filenames.map((filename) => {
+    const id = [...normalized.split("/"), filename].join("/");
+    return {
+      id,
+      src: publicSrc(normalized, filename),
+      filename,
+    };
+  });
 }
 
 export interface GalleryFileEntry {
@@ -69,10 +116,12 @@ const FOLLOW_ON_NAME = /^(cakes\d*|client\d+)\.(jpe?g|png|webp|gif)$/i;
 
 /** One section per folder inside `public/baked-bites/BakedBites pictures`. */
 export function getGalleryCategories(): GalleryCategory[] {
-  const absRoot = path.join(process.cwd(), "public", PICTURES_RELATIVE);
-  const folders = readDirSafe(absRoot)
+  const normalizedRoot = normalizeRelative(PICTURES_RELATIVE);
+  const absRoot = path.join(process.cwd(), "public", ...normalizedRoot.split("/"));
+  const diskFolders = readDirSafe(absRoot)
     .filter((name) => isDirectory(path.join(absRoot, name)))
     .sort((left, right) => left.localeCompare(right, "en", { sensitivity: "base" }));
+  const folders = diskFolders.length > 0 ? diskFolders : manifestChildDirs(normalizedRoot);
 
   const categories: GalleryCategory[] = [];
   for (const folder of folders) {
@@ -190,17 +239,13 @@ function isExcludedFromHeroBackground(filename: string): boolean {
  */
 export function getHeroBackgroundSrc(): string {
   const heroNames = ["hero.jpg", "hero.jpeg", "hero.png", "hero.webp"];
-  const bakedRoot = path.join(process.cwd(), "public", "baked-bites");
   for (const name of heroNames) {
-    const full = path.join(bakedRoot, name);
-    if (fs.existsSync(full)) {
+    if (hasPublicFile(`baked-bites/${name}`)) {
       return `/baked-bites/${name}`;
     }
   }
-  const imagesRoot = path.join(process.cwd(), "public", "Images");
   for (const name of heroNames) {
-    const full = path.join(imagesRoot, name);
-    if (fs.existsSync(full)) {
+    if (hasPublicFile(`Images/${name}`)) {
       return `/Images/${name}`;
     }
   }
@@ -221,27 +266,13 @@ export function getHeroBackgroundSrc(): string {
  * Portrait beside hero copy — `public/Images/yolanda.jpg` or `public/baked-bites/yolanda-hero.png`.
  */
 export function getYolandaPortraitSrc(): string | null {
-  const imagesRoot = path.join(process.cwd(), "public", "Images");
-  const yolandaJpg = path.join(imagesRoot, "yolanda.jpg");
-  if (fs.existsSync(yolandaJpg)) {
+  if (hasPublicFile("Images/yolanda.jpg")) {
     return "/Images/yolanda.jpg";
   }
-  const png = path.join(
-    process.cwd(),
-    "public",
-    "baked-bites",
-    "yolanda-hero.png"
-  );
-  if (fs.existsSync(png)) {
+  if (hasPublicFile("baked-bites/yolanda-hero.png")) {
     return "/baked-bites/yolanda-hero.png";
   }
-  const bakedYolanda = path.join(
-    process.cwd(),
-    "public",
-    "baked-bites",
-    "yolanda.jpg"
-  );
-  if (fs.existsSync(bakedYolanda)) {
+  if (hasPublicFile("baked-bites/yolanda.jpg")) {
     return "/baked-bites/yolanda.jpg";
   }
   return null;
