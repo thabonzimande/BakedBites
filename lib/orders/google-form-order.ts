@@ -24,7 +24,7 @@ const ENTRY = {
 } as const;
 
 export type OrderReceiveMethod = "pickup" | "local_delivery" | "international";
-export type OrderPaymentChoice = "yoco" | "international" | "bank_transfer";
+export type OrderPaymentChoice = "yoco" | "international" | "bank_transfer" | "pending_review";
 
 export interface GoogleFormOrderLine {
   name: string;
@@ -60,6 +60,7 @@ const PAYMENT_LABEL: Record<OrderPaymentChoice, string> = {
   yoco: "Pay with Yoco (online)",
   international: "International (+5%)",
   bank_transfer: "Bank transfer (EFT)",
+  pending_review: "Awaiting review — payment link to follow",
 };
 
 export function splitCustomerName(fullName: string): { name: string; surname: string } {
@@ -151,7 +152,7 @@ export function buildGoogleFormFields(input: GoogleFormOrderInput): Record<strin
     [ENTRY.total]: formatZarFromCents(input.totalCents),
     [ENTRY.payment]: PAYMENT_LABEL[input.paymentChoice],
     [ENTRY.reference]: input.paymentReference,
-    [ENTRY.status]: "pending_payment",
+    [ENTRY.status]: input.paymentChoice === "pending_review" ? "awaiting_review" : "pending_payment",
     fvv: "1",
     pageHistory: "0",
   };
