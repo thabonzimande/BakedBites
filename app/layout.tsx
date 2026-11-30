@@ -17,10 +17,27 @@ const figtree = Figtree({
   variable: "--font-figtree",
 });
 
+const siteTitle = "Baked Bites | Custom cakes & sweet treats";
+const siteDescription =
+  "Baked Bites — custom cakes, cupcakes, and treats for every celebration. South Africa.";
+
 export const metadata: Metadata = {
-  title: "Baked Bites | Custom cakes & sweet treats",
-  description:
-    "Baked Bites — custom cakes, cupcakes, and treats for every celebration. South Africa.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://baked-bites.vercel.app"),
+  title: siteTitle,
+  description: siteDescription,
+  openGraph: {
+    type: "website",
+    siteName: "Baked Bites",
+    title: siteTitle,
+    description: siteDescription,
+    url: "/",
+    locale: "en_ZA",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+  },
 };
 
 export default function RootLayout({
