@@ -159,9 +159,10 @@ function transformNotionPage(page: Record<string, unknown>): ShopProduct {
       url: img.url,
       name: img.name ?? img.alt,
     }));
-  const stockCount = extractNumber(properties["Stock count"]);
+  const stockCountRaw = properties["Stock count"]?.["number"] as number | null | undefined;
+  const stockCount = stockCountRaw ?? 99;
   const slug = extractRichText(properties["Slug"]);
-  const inStock = availability !== "Out of Stock" && stockCount > 0;
+  const inStock = availability !== "Out of Stock";
 
   return {
     id: page["id"] as string,
