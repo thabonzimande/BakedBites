@@ -158,31 +158,18 @@ export function buildGoogleFormFields(input: GoogleFormOrderInput): Record<strin
   };
 }
 
-export function postOrderFormInBrowser(fields: Record<string, string>): void {
-  const frameName = "baked-bites-order-form";
-  let frame = document.getElementById(frameName);
-  if (!(frame instanceof HTMLIFrameElement)) {
-    const created = document.createElement("iframe");
-    created.id = frameName;
-    created.name = frameName;
-    created.hidden = true;
-    document.body.appendChild(created);
-    frame = created;
-  }
-
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = `${orderFormUrl()}/formResponse`;
-  form.target = frameName;
-  form.acceptCharset = "UTF-8";
+export function buildPrefilledFormUrl(fields: Record<string, string>): string {
+  const baseUrl = `${orderFormUrl()}/viewform`;
+  const params = new URLSearchParams();
   for (const [key, value] of Object.entries(fields)) {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = key;
-    input.value = value;
-    form.appendChild(input);
+    if (key !== "fvv" && key !== "pageHistory") {
+      params.append(key, value);
+    }
   }
-  document.body.appendChild(form);
-  form.submit();
-  form.remove();
+  return `${baseUrl}?${params.toString()}`;
+}
+
+export function redirectToOrderForm(fields: Record<string, string>): void {
+  const prefilledUrl = buildPrefilledFormUrl(fields);
+  window.location.href = prefilledUrl;
 }
