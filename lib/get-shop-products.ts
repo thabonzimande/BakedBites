@@ -154,7 +154,7 @@ export async function getShopProducts(
         featuredOnly: resolvedFilters.featuredOnly,
       });
       return {
-        products: mergeProductsWithGalleryImages(products),
+        products,
         configMissing: false,
         fetchError: null,
       };

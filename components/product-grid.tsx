@@ -219,7 +219,9 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
             <article className="card-lift group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card">
             <button
               type="button"
-              className="relative aspect-square w-full overflow-hidden bg-muted focus-ring cursor-zoom-in"
+              className={`relative aspect-square w-full overflow-hidden bg-muted focus-ring ${
+                product.images.length > 0 ? "cursor-zoom-in" : "cursor-default"
+              }`}
               onClick={() => {
                 if (product.images.length > 0) {
                   setLightbox({
