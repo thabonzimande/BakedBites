@@ -14,10 +14,7 @@ import {
 import { useCart } from "@/lib/cart-context";
 import { useToast } from "@/components/toast";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  buildGoogleFormFields,
-  submitOrderToGoogleForm,
-} from "@/lib/orders/google-form-order";
+import { submitOrderAction } from "@/app/actions/submit-order";
 
 export interface CartCheckoutModalProps {
   isOpen: boolean;
@@ -306,7 +303,7 @@ export function CartCheckoutModal(
 
     const newOrderId = generateOrderId();
 
-    const formFields = buildGoogleFormFields({
+    const result = await submitOrderAction({
       customerName: customerName.trim(),
       email: email.trim(),
       phone: phone.trim(),
@@ -329,7 +326,14 @@ export function CartCheckoutModal(
       paymentReference: newOrderId,
     });
 
-    await submitOrderToGoogleForm(formFields);
+    if (!result.success) {
+      setIsSubmitting(false);
+      showToast(
+        "We couldn't send your order. Please try again, or contact us on WhatsApp.",
+        "error"
+      );
+      return;
+    }
 
     setOrderId(newOrderId);
     setOrderSubmitted(true);

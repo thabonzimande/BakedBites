@@ -3,7 +3,7 @@ export async function submitToGoogleForm(
   fields: Record<string, string>
 ): Promise<{ success: boolean; error?: string }> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
 
   try {
     const params = new URLSearchParams(fields);
@@ -23,7 +23,7 @@ export async function submitToGoogleForm(
     };
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      return { success: true };
+      return { success: false, error: "Google Form timed out" };
     }
     const message =
       err instanceof Error ? err.message : "Unknown submission error";

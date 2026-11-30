@@ -1,13 +1,27 @@
 import { formatZarFromCents } from "@/lib/types/commerce";
 
-// Google Apps Script Web App URL - set this in environment variable
-function getOrderApiUrl(): string {
-  if (typeof window === "undefined") {
-    return process.env.NEXT_PUBLIC_ORDER_API_URL ?? "";
-  }
-  return (window as unknown as { ENV_ORDER_API_URL?: string }).ENV_ORDER_API_URL ?? 
-         process.env.NEXT_PUBLIC_ORDER_API_URL ?? "";
-}
+const ORDER_FORM_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSeD0tOgmeTu-AdUL9-ENQOPdRPUojbHf8ZoxzXiNMDtzPPVbQ";
+
+const ENTRY = {
+  name: "entry.2005620554",
+  surname: "entry.850835351",
+  phone: "entry.1166974658",
+  email: "entry.1045781291",
+  date: "entry.937852115",
+  time: "entry.1364353104",
+  receive: "entry.1065046570",
+  area: "entry.920045825",
+  address: "entry.754518881",
+  items: "entry.2097740691",
+  notes: "entry.1627787644",
+  subtotal: "entry.839337160",
+  deliveryFee: "entry.635779211",
+  total: "entry.1993764252",
+  payment: "entry.1718456565",
+  reference: "entry.1323154720",
+  status: "entry.1800626159",
+} as const;
 
 export type OrderReceiveMethod = "pickup" | "local_delivery" | "international";
 export type OrderPaymentChoice = "yoco" | "international" | "bank_transfer" | "pending_review";
@@ -42,6 +56,38 @@ const RECEIVE_LABEL: Record<OrderReceiveMethod, string> = {
   international: "International",
 };
 
+const PAYMENT_LABEL: Record<OrderPaymentChoice, string> = {
+  yoco: "Pay with Yoco (online)",
+  international: "International (+5%)",
+  bank_transfer: "Bank transfer (EFT)",
+  pending_review: "Awaiting review — payment link to follow",
+};
+
+export function splitCustomerName(fullName: string): { name: string; surname: string } {
+  const parts = fullName
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part.length > 0);
+  if (parts.length === 0) {
+    return { name: "-", surname: "-" };
+  }
+  if (parts.length === 1) {
+    return { name: parts[0], surname: "-" };
+  }
+  return {
+    name: parts.slice(0, -1).join(" "),
+    surname: parts[parts.length - 1],
+  };
+}
+
+function formTime(value: string): string {
+  const match = /^(\d{2}):(\d{2})/.exec(value);
+  if (match === null) {
+    return value;
+  }
+  return `${match[1]}:${match[2]}`;
+}
+
 function formatLines(lines: readonly GoogleFormOrderLine[]): string {
   return lines
     .map((line) => {
@@ -51,24 +97,20 @@ function formatLines(lines: readonly GoogleFormOrderLine[]): string {
     .join("\n");
 }
 
-export interface OrderApiPayload {
-  reference: string;
-  name: string;
-  email: string;
-  phone: string;
-  date: string;
-  time: string;
-  receiveMethod: string;
-  area: string;
-  address: string;
-  items: string;
-  notes: string;
-  subtotal: string;
-  deliveryFee: string;
-  total: string;
+export function orderFormUrl(): string {
+  const fromEnv = process.env.GOOGLE_FORM_ORDER_URL;
+  if (!fromEnv || fromEnv.length === 0) {
+    return ORDER_FORM_URL;
+  }
+  return fromEnv.replace(/\/viewform.*$/, "").replace(/\/$/, "");
 }
 
-export function buildGoogleFormFields(input: GoogleFormOrderInput): OrderApiPayload {
+export function buildGoogleFormFields(input: GoogleFormOrderInput): Record<string, string> {
+  const person = splitCustomerName(input.customerName);
+  const notes = input.notes.trim().length > 0 ? input.notes.trim() : "None";
+  const date = /^(\d{4})-(\d{2})-(\d{2})/.exec(input.preferredDate);
+  const time = formTime(input.preferredTime);
+  const clock = /^(\d{2}):(\d{2})$/.exec(time);
   const areaName = input.deliveryArea === "custom" ? "Custom address" : input.deliveryArea;
   const area =
     input.receiveMethod === "local_delivery" && areaName
@@ -80,49 +122,37 @@ export function buildGoogleFormFields(input: GoogleFormOrderInput): OrderApiPayl
       : RECEIVE_LABEL[input.receiveMethod];
 
   return {
-    reference: input.paymentReference,
-    name: input.customerName,
-    email: input.email,
-    phone: input.phone,
-    date: input.preferredDate,
-    time: input.preferredTime,
-    receiveMethod: RECEIVE_LABEL[input.receiveMethod],
-    area,
-    address,
-    items: formatLines(input.lines),
-    notes: input.notes.trim().length > 0 ? input.notes.trim() : "None",
-    subtotal: formatZarFromCents(input.subtotalCents),
-    deliveryFee: formatZarFromCents(input.deliveryFeeCents),
-    total: formatZarFromCents(input.totalCents),
+    [ENTRY.name]: person.name,
+    [ENTRY.surname]: person.surname,
+    [ENTRY.phone]: input.phone,
+    [ENTRY.email]: input.email,
+    [ENTRY.date]: input.preferredDate,
+    ...(date === null
+      ? {}
+      : {
+          [`${ENTRY.date}_year`]: date[1],
+          [`${ENTRY.date}_month`]: String(Number(date[2])),
+          [`${ENTRY.date}_day`]: String(Number(date[3])),
+        }),
+    [ENTRY.time]: time,
+    ...(clock === null
+      ? {}
+      : {
+          [`${ENTRY.time}_hour`]: String(Number(clock[1])),
+          [`${ENTRY.time}_minute`]: String(Number(clock[2])),
+        }),
+    [ENTRY.receive]: RECEIVE_LABEL[input.receiveMethod],
+    [ENTRY.area]: area,
+    [ENTRY.address]: address,
+    [ENTRY.items]: formatLines(input.lines),
+    [ENTRY.notes]: notes,
+    [ENTRY.subtotal]: formatZarFromCents(input.subtotalCents),
+    [ENTRY.deliveryFee]: formatZarFromCents(input.deliveryFeeCents),
+    [ENTRY.total]: formatZarFromCents(input.totalCents),
+    [ENTRY.payment]: PAYMENT_LABEL[input.paymentChoice],
+    [ENTRY.reference]: input.paymentReference,
+    [ENTRY.status]: input.paymentChoice === "pending_review" ? "awaiting_review" : "pending_payment",
+    fvv: "1",
+    pageHistory: "0",
   };
-}
-
-export async function submitOrderToGoogleForm(payload: OrderApiPayload): Promise<boolean> {
-  const apiUrl = getOrderApiUrl();
-  
-  if (!apiUrl || apiUrl.length === 0) {
-    console.error("Order API URL not configured - order not recorded");
-    return false;
-  }
-
-  try {
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      console.error("Order submission failed:", response.status);
-      return false;
-    }
-
-    const result = await response.json();
-    return result.success === true;
-  } catch (error) {
-    console.error("Order submission error:", error);
-    return false;
-  }
 }
