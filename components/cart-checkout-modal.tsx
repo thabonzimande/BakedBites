@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   X,
   Truck,
@@ -208,6 +208,8 @@ export function CartCheckoutModal(
   const [orderSubmitted, setOrderSubmitted] = useState<boolean>(false);
   const [orderId, setOrderId] = useState<string>("");
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   const resetCheckoutState = useCallback((): void => {
     setCurrentStep(1);
     setDeliveryMethod("pickup");
@@ -236,6 +238,10 @@ export function CartCheckoutModal(
     const fee = computeDeliveryFeeCents(deliveryMethod, deliveryArea);
     setDeliveryFee(fee);
   }, [deliveryMethod, deliveryArea]);
+
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [currentStep]);
 
   const subtotalCents = getTotalPriceInCents();
 
@@ -390,7 +396,7 @@ export function CartCheckoutModal(
             </button>
           </div>
 
-          <div className="overflow-y-auto p-4 sm:p-6">
+          <div ref={scrollContainerRef} className="overflow-y-auto p-4 sm:p-6">
             {orderSubmitted ? (
               <div className="space-y-5">
                 <div className="rounded-lg border border-success/30 bg-success-soft p-5 text-sm text-success">
