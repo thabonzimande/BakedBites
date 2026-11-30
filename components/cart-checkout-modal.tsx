@@ -16,7 +16,7 @@ import { useToast } from "@/components/toast";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   buildGoogleFormFields,
-  redirectToOrderForm,
+  submitOrderToGoogleForm,
 } from "@/lib/orders/google-form-order";
 
 export interface CartCheckoutModalProps {
@@ -269,7 +269,7 @@ export function CartCheckoutModal(
     setCurrentStep((prev: number) => Math.max(1, prev - 1));
   }, []);
 
-  const handleSubmitOrder = useCallback((): void => {
+  const handleSubmitOrder = useCallback(async (): Promise<void> => {
     const errors = validateDetailsStep(
       customerName,
       email,
@@ -329,8 +329,13 @@ export function CartCheckoutModal(
       paymentReference: newOrderId,
     });
 
+    await submitOrderToGoogleForm(formFields);
+
+    setOrderId(newOrderId);
+    setOrderSubmitted(true);
+    setIsSubmitting(false);
+    showToast("Order submitted! Yolanda will be in touch.", "success");
     clearCart();
-    redirectToOrderForm(formFields);
   }, [
     customerName,
     email,
@@ -778,7 +783,7 @@ export function CartCheckoutModal(
                         How it works
                       </p>
                       <p className="mt-2 text-muted-foreground">
-                        You'll be redirected to confirm your order. Once submitted, Yolanda will review it and send you a payment link. You only pay once she confirms she can take your order.
+                        After you submit, Yolanda will review your order and send you a payment link. You only pay once she confirms she can take your order.
                       </p>
                     </div>
 
@@ -801,7 +806,9 @@ export function CartCheckoutModal(
                       <button
                         type="button"
                         disabled={isSubmitting}
-                        onClick={handleSubmitOrder}
+                        onClick={() => {
+                          void handleSubmitOrder();
+                        }}
                         className={buttonVariants({
                           variant: "default",
                           size: "default",
@@ -811,7 +818,7 @@ export function CartCheckoutModal(
                         {isSubmitting ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : null}
-                        Continue to confirm order
+                        Submit order
                       </button>
                     </div>
                   </div>

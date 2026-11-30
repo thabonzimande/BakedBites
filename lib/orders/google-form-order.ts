@@ -158,18 +158,23 @@ export function buildGoogleFormFields(input: GoogleFormOrderInput): Record<strin
   };
 }
 
-export function buildPrefilledFormUrl(fields: Record<string, string>): string {
-  const baseUrl = `${orderFormUrl()}/viewform`;
-  const params = new URLSearchParams();
+export async function submitOrderToGoogleForm(fields: Record<string, string>): Promise<boolean> {
+  const formData = new URLSearchParams();
   for (const [key, value] of Object.entries(fields)) {
-    if (key !== "fvv" && key !== "pageHistory") {
-      params.append(key, value);
-    }
+    formData.append(key, value);
   }
-  return `${baseUrl}?${params.toString()}`;
-}
 
-export function redirectToOrderForm(fields: Record<string, string>): void {
-  const prefilledUrl = buildPrefilledFormUrl(fields);
-  window.location.href = prefilledUrl;
+  try {
+    await fetch(`${orderFormUrl()}/formResponse`, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: formData.toString(),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
