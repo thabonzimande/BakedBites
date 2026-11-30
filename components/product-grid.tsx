@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { Clock3, ShoppingBag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Clock3, ShoppingBag, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Sparkle } from "@/components/brand/sparkle";
 import { TiltCard } from "@/components/motion/pointer";
+import { useLenisRef } from "@/components/motion/smooth-scroll";
 import type { ShopProduct } from "@/lib/types/commerce";
 import { truncateDescription } from "@/lib/truncate-description";
 
@@ -54,9 +55,154 @@ function leadTimeLabel(hours: number): string | null {
   return `${days} day${days === 1 ? "" : "s"} notice`;
 }
 
+function neighborIndex(current: number, step: number, total: number): number {
+  return (current + step + total) % total;
+}
+
+interface LightboxImage {
+  url: string;
+  name: string;
+}
+
+interface LightboxState {
+  productId: string;
+  productName: string;
+  images: LightboxImage[];
+  index: number;
+}
+
+function ProductLightbox({
+  state,
+  onClose,
+  onStep,
+}: {
+  state: LightboxState;
+  onClose: () => void;
+  onStep: (step: number) => void;
+}): React.ReactNode {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const lenisRef = useLenisRef();
+  const { images, index, productName } = state;
+  const current = images[index];
+  const total = images.length;
+  const position = `${index + 1} of ${total}`;
+
+  useEffect(() => {
+    const instance = lenisRef.current;
+    instance?.stop();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (total < 2) {
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        onStep(1);
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        onStep(-1);
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+      instance?.start();
+    };
+  }, [total, lenisRef, onClose, onStep]);
+
+  if (!current) {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8">
+      <button
+        type="button"
+        className="absolute inset-0 bg-bb-ink/50"
+        aria-label="Close photo"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={productName}
+        data-lenis-prevent=""
+        className="relative z-10 w-full max-w-5xl"
+      >
+        <div className="relative overflow-hidden rounded-lg border-2 border-bb-ink bg-bb-cream shadow-hard">
+          <div className="relative h-[min(78vh,860px)] w-full">
+            <Image
+              src={current.url}
+              alt={current.name || productName}
+              fill
+              className="object-contain"
+              sizes="100vw"
+              priority
+            />
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            className="focus-ring absolute right-3 top-3 rounded-full border-2 border-bb-ink bg-bb-cream p-2 text-bb-ink shadow-hard-sm"
+            aria-label="Close photo"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border-2 border-bb-ink bg-bb-cream px-3 py-2 text-bb-ink shadow-hard-sm">
+          {total > 1 ? (
+            <button
+              type="button"
+              className="focus-ring inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-bb-ink-pink"
+              onClick={() => onStep(-1)}
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+              Previous
+            </button>
+          ) : (
+            <span />
+          )}
+          <p className="text-center text-sm font-semibold">
+            {productName}
+            {total > 1 ? (
+              <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
+                {position}
+              </span>
+            ) : null}
+          </p>
+          {total > 1 ? (
+            <button
+              type="button"
+              className="focus-ring inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-semibold text-bb-ink-pink"
+              onClick={() => onStep(1)}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </button>
+          ) : (
+            <span />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
   const { addItem } = useCart();
   const [sparklePop, setSparklePop] = useState<SparklePop | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -71,7 +217,21 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
         return (
           <TiltCard key={product.id} className="h-full">
             <article className="card-lift group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card">
-            <div className="relative aspect-square w-full overflow-hidden bg-muted">
+            <button
+              type="button"
+              className="relative aspect-square w-full overflow-hidden bg-muted focus-ring cursor-zoom-in"
+              onClick={() => {
+                if (product.images.length > 0) {
+                  setLightbox({
+                    productId: product.id,
+                    productName: product.name,
+                    images: product.images,
+                    index: 0,
+                  });
+                }
+              }}
+              aria-label={`View ${product.name} photos`}
+            >
               {imageUrl !== null && imageUrl.length > 0 ? (
                 <Image
                   src={imageUrl}
@@ -98,10 +258,28 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
                 ) : null}
               </div>
 
-              {!inStock ? (
-                <div className="absolute inset-0 bg-bb-cream/50" aria-hidden />
+              {product.images.length > 1 ? (
+                <div className="absolute bottom-2 right-2 flex gap-1">
+                  {product.images.slice(0, 5).map((img, idx) => (
+                    <span
+                      key={img.url}
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        idx === 0 ? "bg-bb-ink" : "bg-bb-ink/40"
+                      }`}
+                    />
+                  ))}
+                  {product.images.length > 5 ? (
+                    <span className="text-[10px] font-medium text-bb-ink">
+                      +{product.images.length - 5}
+                    </span>
+                  ) : null}
+                </div>
               ) : null}
-            </div>
+
+              {!inStock ? (
+                <div className="absolute inset-0 bg-bb-cream/50 pointer-events-none" aria-hidden />
+              ) : null}
+            </button>
 
             <div className="flex flex-1 flex-col p-2.5 sm:p-3">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-bb-ink-pink">
@@ -171,6 +349,23 @@ export function ProductGrid({ products }: ProductGridProps): React.ReactNode {
           </TiltCard>
         );
       })}
+
+      {lightbox !== null ? (
+        <ProductLightbox
+          state={lightbox}
+          onClose={() => setLightbox(null)}
+          onStep={(step) =>
+            setLightbox((current) =>
+              current === null
+                ? null
+                : {
+                    ...current,
+                    index: neighborIndex(current.index, step, current.images.length),
+                  }
+            )
+          }
+        />
+      ) : null}
     </div>
   );
 }

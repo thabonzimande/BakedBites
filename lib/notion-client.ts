@@ -157,6 +157,7 @@ function transformNotionPage(page: Record<string, unknown>): ShopProduct {
     .filter((img) => img.url.length > 0)
     .map((img) => ({
       url: img.url,
+      alt: img.name ?? img.alt,
       name: img.name ?? img.alt,
     }));
   const stockCountRaw = properties["Stock count"]?.["number"] as number | null | undefined;
