@@ -127,12 +127,12 @@ export default function HowToOrderPage(): React.ReactNode {
           <div className="flex items-center gap-3">
             <MessageCircle className="h-8 w-8 shrink-0 text-bb-ink-pink" aria-hidden />
             <p className="text-sm text-muted-foreground">
-              Prefer WhatsApp? Update the link below with Yolonda&apos;s number.
+              Prefer WhatsApp? Chat to Yolanda on 060 246 0012.
             </p>
           </div>
           <Button asChild>
             <a
-              href="https://wa.me/27000000000"
+              href="https://wa.me/27602460012"
               target="_blank"
               rel="noopener noreferrer"
             >

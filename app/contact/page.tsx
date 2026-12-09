@@ -29,15 +29,20 @@ export default function ContactPage(): React.ReactNode {
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
               <li className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-5 w-5 shrink-0 text-bb-ink-pink" aria-hidden />
-                <span>+27 (0) 00 000 0000</span>
+                <a
+                  href="tel:+27602460012"
+                  className="focus-ring rounded-sm font-semibold text-bb-ink-pink hover:underline"
+                >
+                  060 246 0012
+                </a>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="mt-0.5 h-5 w-5 shrink-0 text-bb-ink-pink" aria-hidden />
                 <a
-                  href="mailto:hello@bakedbites.example"
+                  href="mailto:bakedbitesbb@gmail.com"
                   className="focus-ring rounded-sm font-semibold text-bb-ink-pink hover:underline"
                 >
-                  hello@bakedbites.example
+                  bakedbitesbb@gmail.com
                 </a>
               </li>
               <li className="flex items-start gap-3">
