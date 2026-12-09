@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   X,
-  Truck,
   MapPin,
   User,
   Check,
@@ -21,69 +20,8 @@ export interface CartCheckoutModalProps {
   onClose: () => void;
 }
 
-const PMB_AREAS: readonly string[] = [
-  "Scottsville",
-  "Hayfields",
-  "Montrose",
-  "CBD",
-  "Northdale",
-];
-
-const GREATER_PMB_AREAS: readonly string[] = ["Hilton", "Howick", "Wartburg"];
-
-const PMB_FEE_CENTS = 5000;
-const GREATER_FEE_CENTS = 8000;
-const CUSTOM_FEE_CENTS = 10000;
-const CUSTOM_AREA_KEY = "custom";
-
-type DeliveryMethod = "pickup" | "delivery" | "international";
-
 function formatCentsToCurrency(cents: number): string {
   return `R${(cents / 100).toFixed(2)}`;
-}
-
-function isPmbArea(area: string): boolean {
-  return PMB_AREAS.includes(area);
-}
-
-function isGreaterPmbArea(area: string): boolean {
-  return GREATER_PMB_AREAS.includes(area);
-}
-
-function computeDeliveryFeeCents(
-  deliveryMethod: DeliveryMethod,
-  deliveryArea: string
-): number {
-  if (deliveryMethod === "pickup" || deliveryMethod === "international") {
-    return 0;
-  }
-  if (deliveryArea === CUSTOM_AREA_KEY) {
-    return CUSTOM_FEE_CENTS;
-  }
-  if (isPmbArea(deliveryArea)) {
-    return PMB_FEE_CENTS;
-  }
-  if (isGreaterPmbArea(deliveryArea)) {
-    return GREATER_FEE_CENTS;
-  }
-  return 0;
-}
-
-function validateDeliveryStep(
-  deliveryMethod: DeliveryMethod,
-  deliveryArea: string,
-  customAddress: string
-): Record<string, string> {
-  const errors: Record<string, string> = {};
-  if (deliveryMethod === "delivery") {
-    if (deliveryArea.length === 0) {
-      errors.deliveryArea = "Select an area or custom address.";
-    }
-    if (deliveryArea === CUSTOM_AREA_KEY && customAddress.trim().length === 0) {
-      errors.customAddress = "Enter your full delivery address.";
-    }
-  }
-  return errors;
 }
 
 function validateDetailsStep(
@@ -122,7 +60,7 @@ function StepIndicator(props: {
   currentStep: number;
 }): React.ReactElement {
   const { currentStep } = props;
-  const labels = ["Delivery", "Details"] as const;
+  const labels = ["Pickup", "Details"] as const;
 
   return (
     <div className="mb-6 px-2">
@@ -187,11 +125,6 @@ export function CartCheckoutModal(
   const { showToast } = useToast();
 
   const [currentStep, setCurrentStep] = useState<number>(1);
-  const [deliveryMethod, setDeliveryMethod] =
-    useState<DeliveryMethod>("pickup");
-  const [deliveryArea, setDeliveryArea] = useState<string>("");
-  const [customAddress, setCustomAddress] = useState<string>("");
-  const [deliveryFee, setDeliveryFee] = useState<number>(0);
 
   const [customerName, setCustomerName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -209,10 +142,6 @@ export function CartCheckoutModal(
 
   const resetCheckoutState = useCallback((): void => {
     setCurrentStep(1);
-    setDeliveryMethod("pickup");
-    setDeliveryArea("");
-    setCustomAddress("");
-    setDeliveryFee(0);
     setCustomerName("");
     setEmail("");
     setPhone("");
@@ -232,11 +161,6 @@ export function CartCheckoutModal(
   }, [isOpen, resetCheckoutState]);
 
   useEffect(() => {
-    const fee = computeDeliveryFeeCents(deliveryMethod, deliveryArea);
-    setDeliveryFee(fee);
-  }, [deliveryMethod, deliveryArea]);
-
-  useEffect(() => {
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [currentStep]);
 
@@ -247,19 +171,10 @@ export function CartCheckoutModal(
     onClose();
   }, [onClose, resetCheckoutState]);
 
-  const goNextFromDelivery = useCallback((): void => {
-    const errors = validateDeliveryStep(
-      deliveryMethod,
-      deliveryArea,
-      customAddress
-    );
-    setStepErrors(errors);
-    if (Object.keys(errors).length > 0) {
-      return;
-    }
+  const goNextFromPickup = useCallback((): void => {
     setStepErrors({});
     setCurrentStep(2);
-  }, [customAddress, deliveryArea, deliveryMethod]);
+  }, []);
 
   const goBack = useCallback((): void => {
     setStepErrors({});
@@ -285,22 +200,6 @@ export function CartCheckoutModal(
 
     setIsSubmitting(true);
 
-    const receiveMethod =
-      deliveryMethod === "pickup"
-        ? "pickup"
-        : deliveryMethod === "international"
-          ? "international"
-          : "local_delivery";
-
-    const deliveryAddressValue =
-      deliveryMethod === "international"
-        ? "International"
-        : deliveryMethod === "delivery"
-          ? deliveryArea === CUSTOM_AREA_KEY
-            ? customAddress.trim()
-            : deliveryArea
-          : null;
-
     const newOrderId = generateOrderId();
 
     const result = await submitOrderAction({
@@ -309,10 +208,9 @@ export function CartCheckoutModal(
       phone: phone.trim(),
       preferredDate,
       preferredTime,
-      receiveMethod,
-      deliveryArea:
-        receiveMethod === "local_delivery" ? deliveryArea || null : null,
-      deliveryAddress: deliveryAddressValue,
+      receiveMethod: "pickup",
+      deliveryArea: null,
+      deliveryAddress: null,
       lines: items.map((item) => ({
         name: item.name,
         quantity: item.quantity,
@@ -320,8 +218,8 @@ export function CartCheckoutModal(
       })),
       notes: specialInstructions.trim(),
       subtotalCents,
-      deliveryFeeCents: deliveryFee,
-      totalCents: subtotalCents + deliveryFee,
+      deliveryFeeCents: 0,
+      totalCents: subtotalCents,
       paymentChoice: "pending_review",
       paymentReference: newOrderId,
     });
@@ -348,12 +246,8 @@ export function CartCheckoutModal(
     preferredTime,
     isSubmitting,
     items,
-    deliveryMethod,
-    deliveryArea,
-    customAddress,
     specialInstructions,
     subtotalCents,
-    deliveryFee,
     showToast,
     clearCart,
   ]);
@@ -420,7 +314,7 @@ export function CartCheckoutModal(
                   </p>
                   <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
                     <li>Yolanda will confirm she can take your order</li>
-                    <li>You'll receive a payment link via email or WhatsApp</li>
+                    <li>You&apos;ll receive a payment link via email or WhatsApp</li>
                     <li>Once paid, your order is locked in!</li>
                   </ol>
                 </div>
@@ -461,166 +355,23 @@ export function CartCheckoutModal(
                 {currentStep === 1 && (
                   <div className="rounded-lg border border-border bg-card p-6 space-y-5">
                     <p className="text-sm font-medium text-bb-ink flex items-center gap-2">
-                      <Truck className="h-4 w-4 text-bb-ink-pink" />
-                      How would you like to receive your order?
+                      <MapPin className="h-4 w-4 text-bb-ink-pink" />
+                      Collection
                     </p>
 
-                    <div className="grid gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeliveryMethod("pickup");
-                          setDeliveryArea("");
-                          setCustomAddress("");
-                        }}
-                        className={`rounded-lg border-2 p-4 text-left ${
-                          deliveryMethod === "pickup"
-                            ? "border-bb-ink bg-card shadow-hard-sm"
-                            : "border-border bg-card hover:bg-muted"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-bb-ink">
-                            Pickup
-                          </span>
-                          <span className="text-sm text-bb-ink-pink font-medium">
-                            Free · R0.00
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Collect from our kitchen when your order is ready.
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeliveryMethod("delivery");
-                        }}
-                        className={`rounded-lg border-2 p-4 text-left ${
-                          deliveryMethod === "delivery"
-                            ? "border-bb-ink bg-card shadow-hard-sm"
-                            : "border-border bg-card hover:bg-muted"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 font-semibold text-bb-ink">
-                          <MapPin className="h-4 w-4 text-bb-ink-pink" />
-                          Local delivery
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Pietermaritzburg and surrounds — fees by area below.
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeliveryMethod("international");
-                          setDeliveryArea("");
-                          setCustomAddress("");
-                        }}
-                        className={`rounded-lg border-2 p-4 text-left ${
-                          deliveryMethod === "international"
-                            ? "border-bb-ink bg-card shadow-hard-sm"
-                            : "border-border bg-card hover:bg-muted"
-                        }`}
-                      >
-                        <div className="font-semibold text-bb-ink">
-                          International
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          We'll arrange shipping details with you directly.
-                        </p>
-                      </button>
-                    </div>
-
-                    {deliveryMethod === "delivery" && (
-                      <div className="space-y-4 border-t border-border pt-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          PMB areas — {formatCentsToCurrency(PMB_FEE_CENTS)} each
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {PMB_AREAS.map((area: string) => (
-                            <button
-                              key={area}
-                              type="button"
-                              onClick={() => {
-                                setDeliveryArea(area);
-                              }}
-                              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                deliveryArea === area
-                                  ? "bg-primary text-primary-foreground"
-                                  : "border border-input bg-card text-bb-ink hover:bg-muted"
-                              }`}
-                            >
-                              {area}
-                            </button>
-                          ))}
-                        </div>
-
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Greater PMB —{" "}
-                          {formatCentsToCurrency(GREATER_FEE_CENTS)} each
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {GREATER_PMB_AREAS.map((area: string) => (
-                            <button
-                              key={area}
-                              type="button"
-                              onClick={() => {
-                                setDeliveryArea(area);
-                              }}
-                              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                                deliveryArea === area
-                                  ? "bg-primary text-primary-foreground"
-                                  : "border border-input bg-card text-bb-ink hover:bg-muted"
-                              }`}
-                            >
-                              {area}
-                            </button>
-                          ))}
-                        </div>
-
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeliveryArea(CUSTOM_AREA_KEY);
-                            }}
-                            className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                              deliveryArea === CUSTOM_AREA_KEY
-                                ? "bg-primary text-primary-foreground"
-                                : "border border-input bg-card text-bb-ink hover:bg-muted"
-                            }`}
-                          >
-                            Custom address —{" "}
-                            {formatCentsToCurrency(CUSTOM_FEE_CENTS)}
-                          </button>
-                          {deliveryArea === CUSTOM_AREA_KEY && (
-                            <textarea
-                              value={customAddress}
-                              onChange={(e) => {
-                                setCustomAddress(e.target.value);
-                              }}
-                              placeholder="Street, suburb, city, postal code"
-                              rows={3}
-                              className="field mt-3"
-                            />
-                          )}
-                        </div>
+                    <div className="rounded-lg border-2 border-bb-ink bg-card p-4 shadow-hard-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-bb-ink">
+                          Pickup only
+                        </span>
+                        <span className="text-sm text-bb-ink-pink font-medium">
+                          Free · R0.00
+                        </span>
                       </div>
-                    )}
-
-                    {stepErrors.deliveryArea && (
-                      <p className="text-sm text-destructive">
-                        {stepErrors.deliveryArea}
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        We don&apos;t offer delivery. Collect from our kitchen when your order is ready. Yolanda will confirm the pickup details with you.
                       </p>
-                    )}
-                    {stepErrors.customAddress && (
-                      <p className="text-sm text-destructive">
-                        {stepErrors.customAddress}
-                      </p>
-                    )}
+                    </div>
 
                     <div className="flex items-center justify-between border-t border-border pt-4 text-sm">
                       <span className="text-muted-foreground">Subtotal</span>
@@ -628,16 +379,10 @@ export function CartCheckoutModal(
                         {formatCentsToCurrency(subtotalCents)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Delivery</span>
-                      <span className="font-semibold text-bb-ink">
-                        {formatCentsToCurrency(deliveryFee)}
-                      </span>
-                    </div>
 
                     <button
                       type="button"
-                      onClick={goNextFromDelivery}
+                      onClick={goNextFromPickup}
                       className={buttonVariants({
                         variant: "default",
                         size: "lg",
@@ -794,7 +539,7 @@ export function CartCheckoutModal(
                     <div className="flex items-center justify-between border-t border-border pt-4 text-sm">
                       <span className="text-muted-foreground">Estimated total</span>
                       <span className="font-semibold text-bb-ink">
-                        {formatCentsToCurrency(subtotalCents + deliveryFee)}
+                        {formatCentsToCurrency(subtotalCents)}
                       </span>
                     </div>
 

@@ -183,7 +183,7 @@ export function CartSidebar({
               Proceed to checkout
             </Button>
             <p className="mt-2 pb-1 text-center text-[11px] text-muted-foreground">
-              Delivery fees calculated at checkout
+              Pickup only · no delivery
             </p>
           </div>
         ) : null}
