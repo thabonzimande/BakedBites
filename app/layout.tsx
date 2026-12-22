@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Figtree } from "next/font/google";
+import Script from "next/script";
 import { AppProviders } from "@/components/app-providers";
 import { SiteShell } from "@/components/site-shell";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
@@ -16,6 +17,8 @@ const figtree = Figtree({
   subsets: ["latin"],
   variable: "--font-figtree",
 });
+
+const GTM_ID = "GTM-NGR9NQB8";
 
 const siteTitle = "Baked Bites | Custom cakes & sweet treats";
 const siteDescription =
@@ -51,6 +54,25 @@ export default function RootLayout({
       className={`${fraunces.variable} ${figtree.variable}`}
     >
       <body className="min-h-screen antialiased">
+        <Script id="google-tag-manager" strategy="afterInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});`}
+        </Script>
+        <Script
+          id="google-tag-manager-loader"
+          src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}
+          strategy="afterInteractive"
+        />
+        <noscript>
+          <iframe
+            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
         <AppProviders>
           <SmoothScroll>
             <SiteShell>{children}</SiteShell>
