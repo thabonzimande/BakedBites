@@ -1,5 +1,6 @@
 "use server";
 
+import { sendOrderReceivedEmails } from "@/lib/email/order-received-emails";
 import { submitToGoogleForm } from "@/lib/google-forms-submission";
 import {
   buildGoogleFormFields,
@@ -15,6 +16,12 @@ export async function submitOrderAction(
     console.error(
       `[order ${input.paymentReference}] Google Form rejected the order: ${result.error ?? "unknown error"}`
     );
+    return result;
+  }
+
+  const emailResult = await sendOrderReceivedEmails(input);
+  if (!emailResult.success) {
+    console.warn(`[order ${input.paymentReference}] Order email failed: ${emailResult.message}`);
   }
   return result;
 }
